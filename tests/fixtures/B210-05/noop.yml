@@ -1,0 +1,5 @@
+# aapconv-test: kind=tasks
+- copy: src=a dest=/b mode=0644
+- file:
+    path: /tmp/x
+    state: absent

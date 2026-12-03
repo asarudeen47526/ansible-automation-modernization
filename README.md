@@ -1,0 +1,152 @@
+# aapconv 2.0.0: Ansible 2.9 → ansible-core 2.16 converter (Accenture accelerator)
+
+`aapconv` converts legacy Ansible 2.9 repositories for ansible-core 2.16 / AAP 2.x at estate scale. It is deterministic and rule-based, and every change is recorded in a ledger. Each branch it converts gets a certificate.
+
+- **Rule-based only.** There are no AI/LLM calls, heuristics or guesses. Module names come from the ansible-core 2.16 routing table, never from a hand-written map.
+- **Static verification only.** It never runs playbooks, ad hoc commands or check-mode jobs against hosts or AAP.
+- **Source branches are never modified.** Each source branch `B` gets a new branch `aap216/B` with one commit on top of `B`. The tool opens no pull requests, merges nothing and never force-pushes. Pushing is not built yet, so branches stay local.
+- **Certain or REVIEW.** If a change can't be made with certainty, the file is left unchanged and marked REVIEW.
+- **Formatting is preserved.** Edits are patches anchored to exact positions, so everything outside an edited span is byte-identical, including comments, quoting and `yes`/`no` values.
+- **Deterministic and idempotent.** The same input gives the same commit id. Converting a converted branch changes nothing.
+- **Read-only AAP and no secrets.** The AAP client only sends GET requests. Tokens come from environment variables, and credentials and `no_log` values are masked in every output.
+
+## 1. Pipeline
+```
+scan → plan → convert → verify → certify → report
+```
+| Stage | What it does | Output (`<work_dir>/repos/<repo>/<branch>/`) |
+|---|---|---|
+| scan | Reads the branch with `git ls-tree`/`cat-file` (no checkout). Classifies every file (play, tasks, handlers, vars, meta, requirements, inventory, vault, plugin, ambiguous) and finds repo-local modules. | `scan.json` |
+| plan | Runs every rule's `detect()` and counts findings by tier. | `plan.json` |
+| convert | Applies the rules in fixed order, writes `collections/requirements.yml` and commits `aap216/<branch>` with git plumbing. Identical files are converted once across all branches. | `convert.json`, `ledger.csv` |
+| verify | **Equivalence**: `normalise(original) == converted`, compared as data loaded the way Ansible loads it. **Loads under 2.16**: `ansible-galaxy` install, `--syntax-check`, `--list-tasks` and `ansible-lint` inside the EE. **Modules and arguments**: `ansible-doc` resolves every module, option, filter, test and lookup. **Template readiness**: existing AAP job templates can point at `aap216/<branch>`. | `verify.json` |
+| certify | **CERTIFIED** (every check passed) · **INCOMPLETE** (equivalence passed, but a check was not configured) · **REVIEW** (anything failed or needs an engineer). Includes owner test items and a rollback note. | `certify.json`, `certificate.json/.html` |
+| report | Totals by LOB, repo and branch. | `<work_dir>/metrics.json` |
+
+A stage is skipped if its inputs have not changed, so an interrupted run resumes where it stopped. Use `--force` to recompute. Branches run in parallel (`workers`).
+
+## 2. Rules
+Rules run in the fixed order in `src/aapconv/rules/order.py`. Each rule's `apply()` (text patches) and `normalise()` (data) share one code path, so the verifier's expectation can't drift from what was written.
+
+| Rule | Change | REVIEW (unchanged) when |
+|---|---|---|
+| R7 | Python 2 in repo plugins/modules (report only) | py2 syntax, unguarded py2-only imports, `iteritems`/`has_key` |
+| R6 | Removed, deprecated or unknown modules (report only) | tombstoned or unknown module; ambiguous task |
+| R2 | `include` → `import_tasks` / `include_tasks` / `import_playbook`, following the 2.9 static rules; drops `static` | inline `k=v` vars, templated `static`, `static` on other keywords |
+| R3 | Removes `warn` from command/shell (args, module dict, free form) | unbalanced quoting, flow mappings |
+| R8 | `sudo`/`sudo_user` → `become`/`become_user` (play, role, task) | both set, `su` |
+| R9 | `always_run: yes` → `check_mode: false`; `always_run: no` removed | templated value, both set |
+| R4 | *(optional)* `with_items` → `loop` + `flatten(levels=1)` | bare variable, nested lists |
+| R1 | Short names → FQCN from the routing table (keys, `action`, `local_action`, `import_playbook`) | name shadowed by a repo module, `collections:` keyword in scope |
+| R5 | Creates or extends `collections/requirements.yml` with the collections now used | roles-only or unusual existing format |
+| F1 | Forward-compatibility notes (INFO): templated or possibly non-boolean conditionals, nested templates | n/a |
+
+`r2_implicit_static: import` (the default) converts an `include` with no `static` setting to `import_tasks`, which is what 2.9 did. Each such case is listed as an owner test item. Set it to `review` to leave those cases unchanged instead. Set it to `include_tasks` to follow rules.yml C216-01 literally, which is a dynamic include and can change when tags, handlers and conditionals apply.
+
+### rules.yml catalogue (all 72 entries)
+`rules.yml` (packaged as `src/aapconv/rules/catalogue.yml`) is the porting catalogue for 2.9 → 2.16. Each entry is implemented in one of two ways:
+- **A rule class.** Its `covers` lists the entry ids. Each id has fixtures in `tests/fixtures/<id>/`.
+- **A platform checklist item.** These are entries that can't be decided from repository files, such as host Python versions, the EE image or collection changelogs (COL-06, one item per collection used). Every certificate lists them.
+
+`aapconv rules --catalogue` prints the mapping. `tests/test_catalogue.py` fails in these cases:
+- an id is not covered
+- the packaged copy differs from `rules.yml`
+- an AUTO_FIX id has no rule with a golden fixture
+
+| Kind | Ids | Module |
+|---|---|---|
+| Fix (T1) | C216-09 empty `when`, C214-01 `{{ }}` in conditionals, C212-06 `\| bool` on string booleans (type taken from the repo's own vars) | `c_conditionals.py` |
+| Fix (T1) | B210-09 lookup name case, C213-03 `finalize()` | `c_jinja.py` |
+| Fix (T1) | C216-03 empty `args`, C212-09 cron `reboot`, C212-01 `ANSIBLE_ASYNC_DIR` env → var, C215-03 `vars` list → mapping, C211-09 `tags: [always]` on meta in tagged files, C216-05 merge k=v + `args`, C216-04 `action:` dict | `c_tasks.py` |
+| Flag / note | Jinja: C213-01, C213-02, C212-13, C212-14, C214-02, C216-06, C216-07, COL-03 (plugin collections) | `c_jinja.py` |
+| Flag / note | Tasks: B210-01, B210-05, B210-06, C211-08, C212-08, C212-11, C215-01, C212-10, C211-10 | `c_tasks.py`, `c_conditionals.py` |
+| Flag | Python plugins/modules: B210-07/08/11/12, C211-02/03/04/13, C212-07, C213-05, C216-08/10/11/13 | `c_python.py` |
+| Flag / note | ansible.cfg: C211-01, C211-06 (values checked against the 2.16 `base.yml` in the routing snapshot), C211-12. CI scripts: B210-03, C215-02. EE files: C211-05, C212-04, C214-03. Inventory names: C216-02 | `c_files.py` |
+
+When a fix can't be made with certainty (quotes, filters or comments in the span, a type that isn't defined in the repo), the file is marked REVIEW and left unchanged. The certificate's sections:
+- **Needs review:** T2/T3 findings.
+- **For the owner to test:** findings of rules marked `owner_test` (R2, C211-09, C216-05, F1).
+- **Advisories:** the other INFO findings.
+- **Platform checklist:** the platform-only catalogue items.
+- **Catalogue hits:** per-id counts.
+
+## 3. Install
+Python 3.11 or 3.12 (ansible-core 2.16 does not support 3.13+).
+
+**Windows → WSL** (in the Ubuntu terminal):
+```bash
+sudo apt update && sudo apt install -y git rsync curl
+rsync -a --delete "/mnt/c/Users/<you>/OneDrive - Accenture/Documents/Proposals/AAP Migration/ansible-automation-modernization-v1.1.1/ansible-automation-modernization/" ~/aapconv/
+cd ~/aapconv
+curl -LsSf https://astral.sh/uv/install.sh | sh && source ~/.local/bin/env
+uv venv --python 3.12 .venv && source .venv/bin/activate
+uv pip install -e '.[web,ansible,dev]'
+aapconv doctor
+```
+**Docker:** `docker compose up -d --build` starts the web UI on `:8080`. The image includes a routing snapshot built at image build time.
+
+## 4. Routing table (pin it)
+Build the snapshot inside the 2.16 EE, so every run in the estate uses the same table:
+```bash
+aapconv routing snapshot --out routing-snapshot.json   # in the EE; sha256 is printed and recorded in certificates
+aapconv routing resolve yum docker firewalld           # what a name resolves to, and why
+```
+Then set `routing.snapshot: routing-snapshot.json` in `aapconv.yml`.
+
+## 5. Use
+```bash
+cp config/aapconv.yml aapconv.yml                        # picked up automatically (or --config / AAPCONV_CONFIG)
+
+# one local repository, every branch, all stages + metrics
+aapconv run --repo-path /path/to/repo
+
+# the estate: a manifest of repos (see config/repos.example.yml)
+aapconv mirror  --manifest repos.yml                     # bare mirrors over HTTPS, token from AAPCONV_SCM_TOKEN
+aapconv run     --manifest repos.yml --fail-on-review
+aapconv scan|plan|convert|verify|certify --manifest repos.yml [--repo NAME] [--branch B] [--force]
+aapconv report                                           # metrics.json from all certificates
+
+# a plain directory (no git): writes OUT/converted, ledger.csv, migration.patch, certificate.*
+aapconv dir ./some-folder --out ./aapconv-output --fail-on review
+
+aapconv rules [--catalogue]                              # the rule list (+ rules.yml coverage)
+aapconv serve --port 8080                                # web UI (upload ZIP or pull from Bitbucket/GitHub)
+```
+Exit codes: `0` ok · `1` review (with `--fail-on-review` / `--fail-on review`) · `2` error · `3` routing table not ready.
+
+Review the branches it creates with `git log aap216/master` and `git diff master aap216/master`. To roll back, delete the branch. Nothing else was touched.
+
+### Turning on the 2.16 checks
+Without them, certificates top out at **INCOMPLETE** (equivalence only). In `aapconv.yml`:
+```yaml
+ee:   { mode: container, image: registry.example.com/ee-216:latest, engine: podman }  # runs with --network none
+aap:  { url: https://aap.example.com, target_ee: ee-216 }                              # GET only; token in AAPCONV_AAP_TOKEN
+# or offline: aap: { templates_file: aap-export.json }  (job_templates / projects / execution_environments)
+```
+
+## 6. Configuration
+`config/aapconv.yml` documents every setting. The environment variables are:
+
+| Variable | Purpose |
+|---|---|
+| `AAPCONV_CONFIG` | Settings file if there is no `./aapconv.yml` |
+| `AAPCONV_AAP_TOKEN` | Read-only AAP token (name configurable in `aap.token_env`) |
+| `AAPCONV_SCM_TOKEN` | Token for `aapconv mirror` |
+| `AAPCONV_DATA_DIR` | Web UI jobs, settings and connectors (default `~/.aapconv`) |
+| `AAPCONV_SECRET_KEY` | Fernet key for stored SCM tokens (default: auto key file `.secret.key`, mode 600) |
+| `AAPCONV_MAX_UPLOAD_MB`, `AAPCONV_PARALLEL_JOBS` | Web upload limit (500) and concurrent jobs (2) |
+
+Logs are JSON lines (`<work_dir>/logs/aapconv.jsonl`) with a fixed set of fields. File contents and values are never logged.
+
+## 7. Development
+```bash
+python -m pytest -q             # golden / no-op / review / idempotency per rule, verifier, git, scan, checks, CLI, web
+ruff check src tests && ruff format --check src tests
+mypy --strict src/aapconv
+```
+Each rule's fixtures live in `tests/fixtures/<rule_id>/{before,after,noop,review}.<ext>` (`.yml`, or `.py` / `.cfg` / `.sh` / `.ini` for non-YAML kinds), and the first line of each fixture is an `# aapconv-test:` header. To add a rule, put it in `rules/`, register it in `rules/order.py` and add its fixtures. The tests require them.
+
+The EE and AAP sit behind wrappers (`verify/runner.py` `CommandRunner`, `verify/aap.py` `AapClient`). The tests use fakes, so they need neither.
+
+## 8. Web UI
+The 1.x UI is kept. It runs the same engine on an uploaded ZIP or an SCM branch and produces a converted ZIP, `migration.patch`, a certificate (`report.html`), the ledger (`findings.csv`) and `results.json`. Set up SCM connectors in **Settings**. Tokens are encrypted, are never returned by the API, and reach git only through a private askpass helper.

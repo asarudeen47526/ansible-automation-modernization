@@ -1,0 +1,7 @@
+# aapconv-test: kind=tasks
+- include: foo.yml pkg=httpd
+- include: bar.yml
+  static: "{{ use_static }}"
+- include_role:
+    name: web
+  static: yes

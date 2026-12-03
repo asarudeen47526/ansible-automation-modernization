@@ -1,0 +1,5 @@
+# aapconv-test: kind=tasks
+- hostname: name=web01
+  register: h
+- debug: msg=x
+  when: h.changed

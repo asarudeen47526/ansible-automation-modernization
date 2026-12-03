@@ -1,0 +1,9 @@
+# aapconv-test: kind=tasks optional=R4
+- name: Bare variable
+  yum: name={{ item }}
+  with_items: extra_packages
+- name: Nested list
+  debug: msg={{ item }}
+  with_items:
+    - [a, b]
+    - c

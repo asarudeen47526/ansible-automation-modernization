@@ -1,0 +1,8 @@
+# aapconv-test: kind=tasks
+- name: Qualified already
+  ansible.builtin.yum:
+    name: httpd
+- name: Unknown modules are reported by R6, not renamed
+  frobnicate: a=b
+- name: include is converted by R2 first
+  include: other.yml

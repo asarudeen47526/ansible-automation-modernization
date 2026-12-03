@@ -1,0 +1,3 @@
+# aapconv-test: kind=requirements needed=community.general
+collections:
+  - community.general

@@ -1,0 +1,7 @@
+# aapconv-test: kind=tasks
+- name: Tagged task
+  debug: msg=hi
+  tags: [web]
+- meta: flush_handlers
+  tags:
+    - always

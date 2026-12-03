@@ -1,0 +1,8 @@
+# aapconv-test: kind=play
+---
+# site playbook
+- import_playbook: webservers.yml
+- import_playbook: db.yml
+- hosts: all
+  tasks:
+    - import_tasks: tasks/common.yml

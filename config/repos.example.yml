@@ -1,0 +1,11 @@
+# Manifest for `aapconv run --manifest repos.yml`. Paths are relative to this file.
+# Each repo is a local clone or mirror (see `aapconv mirror`). Branches: omit to take every branch.
+repos:
+  - name: payments-linux-baseline
+    path: ../mirrors/payments-linux-baseline.git
+    url: https://bitbucket.example.com/scm/pay/payments-linux-baseline.git   # used to match AAP projects
+    lob: Payments
+    branches: [master, release/1.0]
+  - name: cards-middleware
+    path: ../mirrors/cards-middleware.git
+    lob: Cards

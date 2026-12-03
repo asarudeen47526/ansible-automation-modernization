@@ -1,0 +1,8 @@
+---
+# Collections baked into the accelerator image. Pin to the versions in the target EE.
+collections:
+  - name: ansible.posix
+  - name: community.general
+  - name: community.docker
+  - name: community.crypto
+  - name: ansible.windows

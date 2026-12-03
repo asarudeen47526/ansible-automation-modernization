@@ -1,0 +1,5 @@
+# aapconv-test: kind=tasks
+- copy: src=a dest=/b
+- file:
+    path: /tmp/d
+    state: directory

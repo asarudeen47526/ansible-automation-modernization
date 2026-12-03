@@ -1,0 +1,8 @@
+# aapconv-test: kind=tasks
+- name: No warn
+  command: /bin/true
+- name: warn= inside quotes is part of the command
+  shell: echo "warn=no"
+- name: Other modules are not touched
+  debug:
+    msg: hi

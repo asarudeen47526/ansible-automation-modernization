@@ -1,0 +1,3 @@
+# aapconv-test: kind=tasks
+- debug: msg=x
+  when: ansible_os_family == "RedHat"

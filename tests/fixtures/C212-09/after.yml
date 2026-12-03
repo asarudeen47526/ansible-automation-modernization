@@ -1,0 +1,8 @@
+# aapconv-test: kind=tasks
+- name: Dict form
+  cron:
+    name: reboot job
+    job: /usr/local/bin/startup
+    special_time: reboot
+- name: k=v form
+  cron: name=nightly job=/bin/x

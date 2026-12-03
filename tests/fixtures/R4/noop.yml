@@ -1,0 +1,7 @@
+# aapconv-test: kind=tasks optional=R4
+- name: Already a loop
+  debug: msg={{ item }}
+  loop: "{{ packages }}"
+- name: Other lookups are left alone
+  debug: msg={{ item.key }}
+  with_dict: "{{ users }}"

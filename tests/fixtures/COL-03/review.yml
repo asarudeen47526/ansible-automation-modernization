@@ -1,0 +1,3 @@
+# aapconv-test: kind=tasks
+- debug:
+    msg: "{{ data | json_query('a.b') }}"

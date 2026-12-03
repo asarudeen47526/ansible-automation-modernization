@@ -1,0 +1,14 @@
+# aapconv-test: kind=tasks
+- name: Long job
+  command: /bin/sleep 100
+  async: 600
+  poll: 0
+  vars:
+    ansible_async_dir: /var/tmp/.ansible_async
+- name: Other environment kept
+  command: /bin/sleep 100
+  async: 600
+  environment:
+    LANG: C
+  vars:
+    ansible_async_dir: /var/tmp/async

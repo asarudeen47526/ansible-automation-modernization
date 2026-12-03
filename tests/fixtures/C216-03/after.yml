@@ -1,0 +1,9 @@
+# aapconv-test: kind=tasks
+- name: Empty mapping
+  command: /bin/true
+- name: Null
+  command: /bin/false
+- name: Kept
+  command: make
+  args:
+    chdir: /src

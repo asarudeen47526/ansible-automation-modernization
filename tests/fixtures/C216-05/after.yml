@@ -1,0 +1,6 @@
+# aapconv-test: kind=tasks
+- name: Merge
+  copy:
+    src: a.conf
+    dest: /etc/a.conf
+    mode: "0644"

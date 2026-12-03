@@ -1,0 +1,2 @@
+# aapconv-test: kind=tasks
+- cron: name=backup job=/bin/backup minute=5

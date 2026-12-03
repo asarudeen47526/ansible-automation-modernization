@@ -1,0 +1,4 @@
+# aapconv-test: kind=tasks
+- name: Has a condition
+  debug: msg=a
+  when: x is defined

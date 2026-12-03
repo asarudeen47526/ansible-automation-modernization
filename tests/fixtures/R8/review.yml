@@ -1,0 +1,8 @@
+# aapconv-test: kind=play
+- hosts: web
+  sudo: yes
+  become: no
+  tasks:
+    - name: su needs become_method
+      command: whoami
+      su: yes

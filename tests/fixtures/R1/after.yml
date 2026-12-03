@@ -1,0 +1,32 @@
+# aapconv-test: kind=tasks
+---
+- name: Install httpd   # keep this comment
+  ansible.builtin.yum: name=httpd state=present
+
+- name: Open port
+  ansible.posix.firewalld:
+    port: 8080/tcp
+    permanent: yes   # yes stays yes
+
+- name: Restart
+  ansible.builtin.service: name=httpd state=restarted
+
+- name: Local call
+  local_action: ansible.builtin.uri url=https://lb.example.local method=POST
+
+- name: Dict action
+  action:
+    module: ansible.builtin.copy
+    src: a
+    dest: /tmp/a
+
+- name: Already qualified
+  ansible.builtin.debug:
+    msg: "hi"
+
+- block:
+    - name: In a block
+      ansible.builtin.command: /bin/true
+  rescue:
+    - name: Rescue
+      'ansible.builtin.shell': echo failed

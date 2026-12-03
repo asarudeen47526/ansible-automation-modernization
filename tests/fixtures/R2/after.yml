@@ -1,0 +1,18 @@
+# aapconv-test: kind=tasks
+- import_tasks: setup.yml
+
+- name: Dynamic by keyword
+  include_tasks: per_host.yml
+
+- name: Loop forces dynamic
+  include_tasks: item.yml
+  with_items:
+    - a
+    - b
+
+- name: Templated name forces dynamic
+  include_tasks: "{{ ansible_os_family }}.yml"
+
+- name: Implicitly static in 2.9
+  import_tasks: common.yml
+  tags: [common]

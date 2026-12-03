@@ -1,0 +1,15 @@
+# aapconv-test: kind=play
+- hosts: all
+  vars:
+    teardown: "false"
+    enabled: true
+  tasks:
+    - name: String boolean
+      debug: msg=a
+      when: teardown | bool
+    - name: Negated
+      debug: msg=b
+      when: not teardown | bool
+    - name: Real boolean
+      debug: msg=c
+      when: enabled

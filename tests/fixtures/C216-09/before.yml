@@ -1,0 +1,10 @@
+# aapconv-test: kind=tasks
+- name: Empty string condition
+  debug: msg=a
+  when: ""
+- name: Null condition
+  debug: msg=b
+  when:
+- name: Kept
+  debug: msg=c
+  when: x is defined

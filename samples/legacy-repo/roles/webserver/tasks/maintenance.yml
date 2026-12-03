@@ -1,0 +1,8 @@
+---
+- name: Clean temp files
+  file:
+    path: /tmp/app-cache
+    state: absent
+
+- name: Set fact the old way
+  set_fact: maintenance_done=yes

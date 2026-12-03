@@ -1,0 +1,6 @@
+# aapconv-test: kind=tasks
+- action:
+    module: copy
+    src: a
+  args:
+    dest: /tmp/a

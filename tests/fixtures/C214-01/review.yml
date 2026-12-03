@@ -1,0 +1,7 @@
+# aapconv-test: kind=tasks
+- name: Filter inside braces
+  debug: msg=a
+  when: "{{ x | bool }}"
+- name: Template inside quotes
+  debug: msg=b
+  when: x == '{{ y }}'

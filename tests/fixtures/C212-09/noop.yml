@@ -1,0 +1,5 @@
+# aapconv-test: kind=tasks
+- cron:
+    name: reboot job
+    job: /usr/local/bin/startup
+    special_time: reboot

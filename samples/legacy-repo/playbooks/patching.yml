@@ -1,0 +1,22 @@
+- name: Monthly patching
+  hosts: all
+  serial: "25%"
+  become: True
+  tasks:
+    - name: Run maintenance tasks
+      include: ../roles/webserver/tasks/maintenance.yml
+      static: no
+      tags: maint
+
+    - name: Legacy docker container
+      docker: name=app image=registry.local/app:1.0 state=started
+
+    - name: Bank custom CMDB update
+      cmdb_update: ci={{ inventory_hostname }} status=patched
+
+    - name: Reboot
+      reboot:
+        reboot_timeout: 900
+      when:
+        - "{{ needs_reboot }}"
+        - ansible_os_family == "RedHat"

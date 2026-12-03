@@ -1,0 +1,2 @@
+# aapconv-test: kind=tasks
+- yum: name=httpd disable_gpg_check=yes

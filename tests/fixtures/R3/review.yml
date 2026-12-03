@@ -1,0 +1,6 @@
+# aapconv-test: kind=tasks
+- name: Unbalanced quote
+  shell: echo "unterminated warn=no
+- name: Flow mapping on one line
+  command: /bin/true
+  args: {chdir: /tmp, warn: no}

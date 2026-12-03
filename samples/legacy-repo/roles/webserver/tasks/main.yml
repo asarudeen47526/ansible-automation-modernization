@@ -1,0 +1,16 @@
+- name: Install httpd
+  yum: name=httpd state=present
+
+- name: Deploy config
+  template: src=httpd.conf.j2 dest=/etc/httpd/conf/httpd.conf backup=yes
+  notify: restart httpd
+
+- include: maintenance.yml
+  static: yes
+
+- block:
+    - name: Start httpd
+      service: name=httpd state=started enabled=yes
+  rescue:
+    - name: Collect logs
+      shell: journalctl -u httpd --no-pager | tail -50

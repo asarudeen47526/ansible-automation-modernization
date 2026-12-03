@@ -1,0 +1,1561 @@
+{
+ "ansible_core_version": "2.16.0",
+ "builtin_modules": [
+  "add_host",
+  "apt",
+  "assert",
+  "command",
+  "copy",
+  "cron",
+  "debug",
+  "dnf",
+  "fail",
+  "file",
+  "get_url",
+  "git",
+  "group",
+  "import_playbook",
+  "import_role",
+  "import_tasks",
+  "include_role",
+  "include_tasks",
+  "include_vars",
+  "lineinfile",
+  "meta",
+  "package",
+  "pause",
+  "ping",
+  "pip",
+  "raw",
+  "reboot",
+  "script",
+  "service",
+  "set_fact",
+  "setup",
+  "shell",
+  "stat",
+  "systemd",
+  "template",
+  "uri",
+  "user",
+  "wait_for",
+  "yum"
+ ],
+ "builtin_plugins": {
+  "filter": [
+   "b64decode",
+   "b64encode",
+   "basename",
+   "bool",
+   "checksum",
+   "combinations",
+   "combine",
+   "comment",
+   "commonpath",
+   "dict2items",
+   "difference",
+   "dirname",
+   "expanduser",
+   "expandvars",
+   "extract",
+   "fileglob",
+   "flatten",
+   "from_json",
+   "from_yaml",
+   "from_yaml_all",
+   "hash",
+   "human_readable",
+   "human_to_bytes",
+   "intersect",
+   "items2dict",
+   "log",
+   "mandatory",
+   "md5",
+   "normpath",
+   "password_hash",
+   "path_join",
+   "permutations",
+   "pow",
+   "product",
+   "quote",
+   "random",
+   "realpath",
+   "regex_escape",
+   "regex_findall",
+   "regex_replace",
+   "regex_search",
+   "rekey_on_member",
+   "relpath",
+   "root",
+   "sha1",
+   "shuffle",
+   "split",
+   "splitext",
+   "strftime",
+   "subelements",
+   "symmetric_difference",
+   "ternary",
+   "to_datetime",
+   "to_json",
+   "to_nice_json",
+   "to_nice_yaml",
+   "to_uuid",
+   "to_yaml",
+   "type_debug",
+   "union",
+   "unique",
+   "unvault",
+   "urldecode",
+   "urlsplit",
+   "vault",
+   "win_basename",
+   "win_dirname",
+   "win_splitdrive",
+   "zip",
+   "zip_longest"
+  ],
+  "lookup": [
+   "config",
+   "csvfile",
+   "dict",
+   "env",
+   "file",
+   "fileglob",
+   "first_found",
+   "indexed_items",
+   "ini",
+   "inventory_hostnames",
+   "items",
+   "lines",
+   "list",
+   "nested",
+   "password",
+   "pipe",
+   "random_choice",
+   "sequence",
+   "subelements",
+   "template",
+   "together",
+   "unvault",
+   "url",
+   "varnames",
+   "vars"
+  ],
+  "test": [
+   "abs",
+   "all",
+   "any",
+   "change",
+   "changed",
+   "contains",
+   "directory",
+   "exists",
+   "failed",
+   "failure",
+   "falsy",
+   "file",
+   "finished",
+   "is_abs",
+   "is_dir",
+   "is_file",
+   "is_link",
+   "is_mount",
+   "is_same_file",
+   "isnan",
+   "issubset",
+   "issuperset",
+   "link",
+   "link_exists",
+   "match",
+   "mount",
+   "nan",
+   "reachable",
+   "regex",
+   "same_file",
+   "search",
+   "skip",
+   "skipped",
+   "started",
+   "subset",
+   "succeeded",
+   "success",
+   "successful",
+   "superset",
+   "truthy",
+   "unreachable",
+   "uri",
+   "url",
+   "urn",
+   "vault_encrypted",
+   "version",
+   "version_compare"
+  ]
+ },
+ "builtin_routing": {
+  "authorized_key": {
+   "redirect": "ansible.posix.authorized_key"
+  },
+  "docker": {
+   "redirect": "community.general.docker"
+  },
+  "docker_container": {
+   "redirect": "community.docker.docker_container"
+  },
+  "docker_image": {
+   "redirect": "community.general.docker_image"
+  },
+  "easy_install": {
+   "redirect": "community.general.easy_install"
+  },
+  "ec2": {
+   "tombstone": {
+    "removal_version": "2.12",
+    "warning_text": "Use amazon.aws.ec2_instance instead."
+   }
+  },
+  "firewalld": {
+   "redirect": "ansible.posix.firewalld"
+  },
+  "mount": {
+   "redirect": "ansible.posix.mount"
+  },
+  "mysql_db": {
+   "redirect": "community.mysql.mysql_db"
+  },
+  "mysql_user": {
+   "redirect": "community.mysql.mysql_user"
+  },
+  "old_cloud": {
+   "deprecation": {
+    "removal_version": "2.18",
+    "warning_text": "Use community.general.new_cloud."
+   },
+   "redirect": "community.general.old_cloud"
+  },
+  "seboolean": {
+   "redirect": "ansible.posix.seboolean"
+  },
+  "selinux": {
+   "redirect": "ansible.posix.selinux"
+  },
+  "sysctl": {
+   "redirect": "ansible.posix.sysctl"
+  },
+  "timezone": {
+   "redirect": "community.general.timezone"
+  },
+  "win_feature": {
+   "redirect": "ansible.windows.win_feature"
+  },
+  "win_file": {
+   "redirect": "ansible.windows.win_file"
+  },
+  "win_firewall_rule": {
+   "redirect": "community.windows.win_firewall_rule"
+  },
+  "win_iis_website": {
+   "redirect": "community.windows.win_iis_website"
+  },
+  "win_updates": {
+   "redirect": "ansible.windows.win_updates"
+  }
+ },
+ "collection_routing": {
+  "community.general": {
+   "docker": {
+    "tombstone": {
+     "removal_version": "2.0.0",
+     "warning_text": "Use community.docker.docker_container instead."
+    }
+   },
+   "docker_image": {
+    "redirect": "community.docker.docker_image"
+   },
+   "easy_install": {
+    "tombstone": {
+     "removal_version": "5.0.0",
+     "warning_text": "Use ansible.builtin.pip instead."
+    }
+   }
+  }
+ },
+ "config": {
+  "colors.changed": {
+   "choices": null,
+   "name": "COLOR_CHANGED",
+   "type": "string"
+  },
+  "colors.console_prompt": {
+   "choices": null,
+   "name": "COLOR_CONSOLE_PROMPT",
+   "type": "string"
+  },
+  "colors.debug": {
+   "choices": null,
+   "name": "COLOR_DEBUG",
+   "type": "string"
+  },
+  "colors.deprecate": {
+   "choices": null,
+   "name": "COLOR_DEPRECATE",
+   "type": "string"
+  },
+  "colors.diff_add": {
+   "choices": null,
+   "name": "COLOR_DIFF_ADD",
+   "type": "string"
+  },
+  "colors.diff_lines": {
+   "choices": null,
+   "name": "COLOR_DIFF_LINES",
+   "type": "string"
+  },
+  "colors.diff_remove": {
+   "choices": null,
+   "name": "COLOR_DIFF_REMOVE",
+   "type": "string"
+  },
+  "colors.error": {
+   "choices": null,
+   "name": "COLOR_ERROR",
+   "type": "string"
+  },
+  "colors.highlight": {
+   "choices": null,
+   "name": "COLOR_HIGHLIGHT",
+   "type": "string"
+  },
+  "colors.ok": {
+   "choices": null,
+   "name": "COLOR_OK",
+   "type": "string"
+  },
+  "colors.skip": {
+   "choices": null,
+   "name": "COLOR_SKIP",
+   "type": "string"
+  },
+  "colors.unreachable": {
+   "choices": null,
+   "name": "COLOR_UNREACHABLE",
+   "type": "string"
+  },
+  "colors.verbose": {
+   "choices": null,
+   "name": "COLOR_VERBOSE",
+   "type": "string"
+  },
+  "colors.warn": {
+   "choices": null,
+   "name": "COLOR_WARN",
+   "type": "string"
+  },
+  "connection.pipelining": {
+   "choices": null,
+   "name": "ANSIBLE_PIPELINING",
+   "type": "boolean"
+  },
+  "defaults._disable_backported_inspections": {
+   "choices": null,
+   "name": "_DISABLE_BACKPORTED_INSPECTIONS",
+   "type": "boolean"
+  },
+  "defaults.action_plugins": {
+   "choices": null,
+   "name": "DEFAULT_ACTION_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.action_warnings": {
+   "choices": null,
+   "name": "ACTION_WARNINGS",
+   "type": "boolean"
+  },
+  "defaults.allow_broken_conditionals": {
+   "choices": null,
+   "name": "ALLOW_BROKEN_CONDITIONALS",
+   "type": "boolean"
+  },
+  "defaults.allow_unsafe_lookups": {
+   "choices": null,
+   "name": "DEFAULT_ALLOW_UNSAFE_LOOKUPS",
+   "type": "boolean"
+  },
+  "defaults.ansible_managed": {
+   "choices": null,
+   "name": "DEFAULT_MANAGED_STR",
+   "type": "string"
+  },
+  "defaults.any_errors_fatal": {
+   "choices": null,
+   "name": "ANY_ERRORS_FATAL",
+   "type": "boolean"
+  },
+  "defaults.ask_pass": {
+   "choices": null,
+   "name": "DEFAULT_ASK_PASS",
+   "type": "boolean"
+  },
+  "defaults.ask_vault_pass": {
+   "choices": null,
+   "name": "DEFAULT_ASK_VAULT_PASS",
+   "type": "boolean"
+  },
+  "defaults.become_password_file": {
+   "choices": null,
+   "name": "BECOME_PASSWORD_FILE",
+   "type": "path"
+  },
+  "defaults.become_plugins": {
+   "choices": null,
+   "name": "BECOME_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.bin_ansible_callbacks": {
+   "choices": null,
+   "name": "DEFAULT_LOAD_CALLBACK_PLUGINS",
+   "type": "boolean"
+  },
+  "defaults.cache_plugins": {
+   "choices": null,
+   "name": "DEFAULT_CACHE_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.callback_plugins": {
+   "choices": null,
+   "name": "DEFAULT_CALLBACK_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.callbacks_enabled": {
+   "choices": null,
+   "name": "CALLBACKS_ENABLED",
+   "type": "list"
+  },
+  "defaults.cliconf_plugins": {
+   "choices": null,
+   "name": "DEFAULT_CLICONF_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.collections_on_ansible_version_mismatch": {
+   "choices": [
+    "error",
+    "ignore",
+    "warning"
+   ],
+   "name": "COLLECTIONS_ON_ANSIBLE_VERSION_MISMATCH",
+   "type": "string"
+  },
+  "defaults.collections_path": {
+   "choices": null,
+   "name": "COLLECTIONS_PATHS",
+   "type": "pathspec"
+  },
+  "defaults.collections_paths": {
+   "choices": null,
+   "name": "COLLECTIONS_PATHS",
+   "type": "pathspec"
+  },
+  "defaults.collections_scan_sys_path": {
+   "choices": null,
+   "name": "COLLECTIONS_SCAN_SYS_PATH",
+   "type": "boolean"
+  },
+  "defaults.connection_password_file": {
+   "choices": null,
+   "name": "CONNECTION_PASSWORD_FILE",
+   "type": "path"
+  },
+  "defaults.connection_plugins": {
+   "choices": null,
+   "name": "DEFAULT_CONNECTION_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.cow_selection": {
+   "choices": null,
+   "name": "ANSIBLE_COW_SELECTION",
+   "type": "string"
+  },
+  "defaults.cowpath": {
+   "choices": null,
+   "name": "ANSIBLE_COW_PATH",
+   "type": "string"
+  },
+  "defaults.cowsay_enabled_stencils": {
+   "choices": null,
+   "name": "ANSIBLE_COW_ACCEPTLIST",
+   "type": "list"
+  },
+  "defaults.debug": {
+   "choices": null,
+   "name": "DEFAULT_DEBUG",
+   "type": "boolean"
+  },
+  "defaults.deprecation_warnings": {
+   "choices": null,
+   "name": "DEPRECATION_WARNINGS",
+   "type": "boolean"
+  },
+  "defaults.devel_warning": {
+   "choices": null,
+   "name": "DEVEL_WARNING",
+   "type": "boolean"
+  },
+  "defaults.display_args_to_stdout": {
+   "choices": null,
+   "name": "DISPLAY_ARGS_TO_STDOUT",
+   "type": "boolean"
+  },
+  "defaults.display_skipped_hosts": {
+   "choices": null,
+   "name": "DISPLAY_SKIPPED_HOSTS",
+   "type": "boolean"
+  },
+  "defaults.doc_fragment_plugins": {
+   "choices": null,
+   "name": "DOC_FRAGMENT_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.docsite_root_url": {
+   "choices": null,
+   "name": "DOCSITE_ROOT_URL",
+   "type": "string"
+  },
+  "defaults.duplicate_dict_key": {
+   "choices": [
+    "error",
+    "ignore",
+    "warn"
+   ],
+   "name": "DUPLICATE_YAML_DICT_KEY",
+   "type": "string"
+  },
+  "defaults.editor": {
+   "choices": null,
+   "name": "EDITOR",
+   "type": "string"
+  },
+  "defaults.enable_task_debugger": {
+   "choices": null,
+   "name": "ENABLE_TASK_DEBUGGER",
+   "type": "boolean"
+  },
+  "defaults.error_on_missing_handler": {
+   "choices": null,
+   "name": "ERROR_ON_MISSING_HANDLER",
+   "type": "boolean"
+  },
+  "defaults.error_on_undefined_vars": {
+   "choices": null,
+   "name": "DEFAULT_UNDEFINED_VAR_BEHAVIOR",
+   "type": "boolean"
+  },
+  "defaults.executable": {
+   "choices": null,
+   "name": "DEFAULT_EXECUTABLE",
+   "type": "string"
+  },
+  "defaults.fact_caching": {
+   "choices": null,
+   "name": "CACHE_PLUGIN",
+   "type": "string"
+  },
+  "defaults.fact_caching_connection": {
+   "choices": null,
+   "name": "CACHE_PLUGIN_CONNECTION",
+   "type": "string"
+  },
+  "defaults.fact_caching_prefix": {
+   "choices": null,
+   "name": "CACHE_PLUGIN_PREFIX",
+   "type": "string"
+  },
+  "defaults.fact_caching_timeout": {
+   "choices": null,
+   "name": "CACHE_PLUGIN_TIMEOUT",
+   "type": "integer"
+  },
+  "defaults.fact_path": {
+   "choices": null,
+   "name": "DEFAULT_FACT_PATH",
+   "type": "string"
+  },
+  "defaults.facts_modules": {
+   "choices": null,
+   "name": "FACTS_MODULES",
+   "type": "list"
+  },
+  "defaults.filter_plugins": {
+   "choices": null,
+   "name": "DEFAULT_FILTER_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.force_color": {
+   "choices": null,
+   "name": "ANSIBLE_FORCE_COLOR",
+   "type": "boolean"
+  },
+  "defaults.force_handlers": {
+   "choices": null,
+   "name": "DEFAULT_FORCE_HANDLERS",
+   "type": "boolean"
+  },
+  "defaults.force_valid_group_names": {
+   "choices": [
+    "always",
+    "ignore",
+    "never",
+    "silently"
+   ],
+   "name": "TRANSFORM_INVALID_GROUP_CHARS",
+   "type": "string"
+  },
+  "defaults.forks": {
+   "choices": null,
+   "name": "DEFAULT_FORKS",
+   "type": "integer"
+  },
+  "defaults.gather_subset": {
+   "choices": null,
+   "name": "DEFAULT_GATHER_SUBSET",
+   "type": "list"
+  },
+  "defaults.gather_timeout": {
+   "choices": null,
+   "name": "DEFAULT_GATHER_TIMEOUT",
+   "type": "integer"
+  },
+  "defaults.gathering": {
+   "choices": [
+    "explicit",
+    "implicit",
+    "smart"
+   ],
+   "name": "DEFAULT_GATHERING",
+   "type": "string"
+  },
+  "defaults.hash_behaviour": {
+   "choices": [
+    "merge",
+    "replace"
+   ],
+   "name": "DEFAULT_HASH_BEHAVIOUR",
+   "type": "string"
+  },
+  "defaults.home": {
+   "choices": null,
+   "name": "ANSIBLE_HOME",
+   "type": "path"
+  },
+  "defaults.host_key_checking": {
+   "choices": null,
+   "name": "HOST_KEY_CHECKING",
+   "type": "boolean"
+  },
+  "defaults.httpapi_plugins": {
+   "choices": null,
+   "name": "DEFAULT_HTTPAPI_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.inject_facts_as_vars": {
+   "choices": null,
+   "name": "INJECT_FACTS_AS_VARS",
+   "type": "boolean"
+  },
+  "defaults.internal_poll_interval": {
+   "choices": null,
+   "name": "DEFAULT_INTERNAL_POLL_INTERVAL",
+   "type": "float"
+  },
+  "defaults.interpreter_python": {
+   "choices": null,
+   "name": "INTERPRETER_PYTHON",
+   "type": "string"
+  },
+  "defaults.invalid_task_attribute_failed": {
+   "choices": null,
+   "name": "INVALID_TASK_ATTRIBUTE_FAILED",
+   "type": "boolean"
+  },
+  "defaults.inventory": {
+   "choices": null,
+   "name": "DEFAULT_HOST_LIST",
+   "type": "pathlist"
+  },
+  "defaults.inventory_ignore_extensions": {
+   "choices": null,
+   "name": "INVENTORY_IGNORE_EXTS",
+   "type": "list"
+  },
+  "defaults.inventory_ignore_patterns": {
+   "choices": null,
+   "name": "INVENTORY_IGNORE_PATTERNS",
+   "type": "list"
+  },
+  "defaults.inventory_plugins": {
+   "choices": null,
+   "name": "DEFAULT_INVENTORY_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.jinja2_extensions": {
+   "choices": null,
+   "name": "DEFAULT_JINJA2_EXTENSIONS",
+   "type": "string"
+  },
+  "defaults.jinja2_native": {
+   "choices": null,
+   "name": "DEFAULT_JINJA2_NATIVE",
+   "type": "boolean"
+  },
+  "defaults.jinja2_native_warning": {
+   "choices": null,
+   "name": "JINJA2_NATIVE_WARNING",
+   "type": "boolean"
+  },
+  "defaults.keep_remote_files": {
+   "choices": null,
+   "name": "DEFAULT_KEEP_REMOTE_FILES",
+   "type": "boolean"
+  },
+  "defaults.library": {
+   "choices": null,
+   "name": "DEFAULT_MODULE_PATH",
+   "type": "pathspec"
+  },
+  "defaults.local_tmp": {
+   "choices": null,
+   "name": "DEFAULT_LOCAL_TMP",
+   "type": "tmppath"
+  },
+  "defaults.localhost_warning": {
+   "choices": null,
+   "name": "LOCALHOST_WARNING",
+   "type": "boolean"
+  },
+  "defaults.log_filter": {
+   "choices": null,
+   "name": "DEFAULT_LOG_FILTER",
+   "type": "list"
+  },
+  "defaults.log_path": {
+   "choices": null,
+   "name": "DEFAULT_LOG_PATH",
+   "type": "path"
+  },
+  "defaults.lookup_plugins": {
+   "choices": null,
+   "name": "DEFAULT_LOOKUP_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.max_diff_size": {
+   "choices": null,
+   "name": "MAX_FILE_SIZE_FOR_DIFF",
+   "type": "int"
+  },
+  "defaults.module_args": {
+   "choices": null,
+   "name": "DEFAULT_MODULE_ARGS",
+   "type": "string"
+  },
+  "defaults.module_compression": {
+   "choices": null,
+   "name": "DEFAULT_MODULE_COMPRESSION",
+   "type": "string"
+  },
+  "defaults.module_ignore_exts": {
+   "choices": null,
+   "name": "MODULE_IGNORE_EXTS",
+   "type": "list"
+  },
+  "defaults.module_name": {
+   "choices": null,
+   "name": "DEFAULT_MODULE_NAME",
+   "type": "string"
+  },
+  "defaults.module_strict_utf8_response": {
+   "choices": null,
+   "name": "MODULE_STRICT_UTF8_RESPONSE",
+   "type": "bool"
+  },
+  "defaults.module_utils": {
+   "choices": null,
+   "name": "DEFAULT_MODULE_UTILS_PATH",
+   "type": "pathspec"
+  },
+  "defaults.netconf_plugins": {
+   "choices": null,
+   "name": "DEFAULT_NETCONF_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.network_group_modules": {
+   "choices": null,
+   "name": "NETWORK_GROUP_MODULES",
+   "type": "list"
+  },
+  "defaults.no_log": {
+   "choices": null,
+   "name": "DEFAULT_NO_LOG",
+   "type": "boolean"
+  },
+  "defaults.no_target_syslog": {
+   "choices": null,
+   "name": "DEFAULT_NO_TARGET_SYSLOG",
+   "type": "boolean"
+  },
+  "defaults.nocolor": {
+   "choices": null,
+   "name": "ANSIBLE_NOCOLOR",
+   "type": "boolean"
+  },
+  "defaults.nocows": {
+   "choices": null,
+   "name": "ANSIBLE_NOCOWS",
+   "type": "boolean"
+  },
+  "defaults.null_representation": {
+   "choices": null,
+   "name": "DEFAULT_NULL_REPRESENTATION",
+   "type": "raw"
+  },
+  "defaults.old_plugin_cache_clear": {
+   "choices": null,
+   "name": "OLD_PLUGIN_CACHE_CLEARING",
+   "type": "boolean"
+  },
+  "defaults.pager": {
+   "choices": null,
+   "name": "PAGER",
+   "type": "string"
+  },
+  "defaults.pipelining": {
+   "choices": null,
+   "name": "ANSIBLE_PIPELINING",
+   "type": "boolean"
+  },
+  "defaults.playbook_dir": {
+   "choices": null,
+   "name": "PLAYBOOK_DIR",
+   "type": "path"
+  },
+  "defaults.playbook_vars_root": {
+   "choices": [
+    "all",
+    "bottom",
+    "top"
+   ],
+   "name": "PLAYBOOK_VARS_ROOT",
+   "type": "string"
+  },
+  "defaults.plugin_filters_cfg": {
+   "choices": null,
+   "name": "PLUGIN_FILTERS_CFG",
+   "type": "path"
+  },
+  "defaults.poll_interval": {
+   "choices": null,
+   "name": "DEFAULT_POLL_INTERVAL",
+   "type": "integer"
+  },
+  "defaults.precedence": {
+   "choices": null,
+   "name": "VARIABLE_PRECEDENCE",
+   "type": "list"
+  },
+  "defaults.private_key_file": {
+   "choices": null,
+   "name": "DEFAULT_PRIVATE_KEY_FILE",
+   "type": "path"
+  },
+  "defaults.private_role_vars": {
+   "choices": null,
+   "name": "DEFAULT_PRIVATE_ROLE_VARS",
+   "type": "boolean"
+  },
+  "defaults.python_module_rlimit_nofile": {
+   "choices": null,
+   "name": "PYTHON_MODULE_RLIMIT_NOFILE",
+   "type": "string"
+  },
+  "defaults.remote_port": {
+   "choices": null,
+   "name": "DEFAULT_REMOTE_PORT",
+   "type": "integer"
+  },
+  "defaults.remote_user": {
+   "choices": null,
+   "name": "DEFAULT_REMOTE_USER",
+   "type": "string"
+  },
+  "defaults.retry_files_enabled": {
+   "choices": null,
+   "name": "RETRY_FILES_ENABLED",
+   "type": "bool"
+  },
+  "defaults.retry_files_save_path": {
+   "choices": null,
+   "name": "RETRY_FILES_SAVE_PATH",
+   "type": "path"
+  },
+  "defaults.roles_path": {
+   "choices": null,
+   "name": "DEFAULT_ROLES_PATH",
+   "type": "pathspec"
+  },
+  "defaults.run_vars_plugins": {
+   "choices": [
+    "demand",
+    "start"
+   ],
+   "name": "RUN_VARS_PLUGINS",
+   "type": "str"
+  },
+  "defaults.show_custom_stats": {
+   "choices": null,
+   "name": "SHOW_CUSTOM_STATS",
+   "type": "bool"
+  },
+  "defaults.stdout_callback": {
+   "choices": null,
+   "name": "DEFAULT_STDOUT_CALLBACK",
+   "type": "string"
+  },
+  "defaults.strategy": {
+   "choices": null,
+   "name": "DEFAULT_STRATEGY",
+   "type": "string"
+  },
+  "defaults.strategy_plugins": {
+   "choices": null,
+   "name": "DEFAULT_STRATEGY_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.string_conversion_action": {
+   "choices": null,
+   "name": "STRING_CONVERSION_ACTION",
+   "type": "string"
+  },
+  "defaults.su": {
+   "choices": null,
+   "name": "DEFAULT_SU",
+   "type": "boolean"
+  },
+  "defaults.syslog_facility": {
+   "choices": null,
+   "name": "DEFAULT_SYSLOG_FACILITY",
+   "type": "string"
+  },
+  "defaults.system_warnings": {
+   "choices": null,
+   "name": "SYSTEM_WARNINGS",
+   "type": "boolean"
+  },
+  "defaults.task_debugger_ignore_errors": {
+   "choices": null,
+   "name": "TASK_DEBUGGER_IGNORE_ERRORS",
+   "type": "boolean"
+  },
+  "defaults.task_timeout": {
+   "choices": null,
+   "name": "TASK_TIMEOUT",
+   "type": "integer"
+  },
+  "defaults.terminal_plugins": {
+   "choices": null,
+   "name": "DEFAULT_TERMINAL_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.test_plugins": {
+   "choices": null,
+   "name": "DEFAULT_TEST_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.timeout": {
+   "choices": null,
+   "name": "DEFAULT_TIMEOUT",
+   "type": "integer"
+  },
+  "defaults.transport": {
+   "choices": null,
+   "name": "DEFAULT_TRANSPORT",
+   "type": "string"
+  },
+  "defaults.use_persistent_connections": {
+   "choices": null,
+   "name": "USE_PERSISTENT_CONNECTIONS",
+   "type": "boolean"
+  },
+  "defaults.validate_action_group_metadata": {
+   "choices": null,
+   "name": "VALIDATE_ACTION_GROUP_METADATA",
+   "type": "bool"
+  },
+  "defaults.vars_plugins": {
+   "choices": null,
+   "name": "DEFAULT_VARS_PLUGIN_PATH",
+   "type": "pathspec"
+  },
+  "defaults.vars_plugins_enabled": {
+   "choices": null,
+   "name": "VARIABLE_PLUGINS_ENABLED",
+   "type": "list"
+  },
+  "defaults.vault_encrypt_identity": {
+   "choices": null,
+   "name": "DEFAULT_VAULT_ENCRYPT_IDENTITY",
+   "type": "string"
+  },
+  "defaults.vault_encrypt_salt": {
+   "choices": null,
+   "name": "VAULT_ENCRYPT_SALT",
+   "type": "string"
+  },
+  "defaults.vault_id_match": {
+   "choices": null,
+   "name": "DEFAULT_VAULT_ID_MATCH",
+   "type": "string"
+  },
+  "defaults.vault_identity": {
+   "choices": null,
+   "name": "DEFAULT_VAULT_IDENTITY",
+   "type": "string"
+  },
+  "defaults.vault_identity_list": {
+   "choices": null,
+   "name": "DEFAULT_VAULT_IDENTITY_LIST",
+   "type": "list"
+  },
+  "defaults.vault_password_file": {
+   "choices": null,
+   "name": "DEFAULT_VAULT_PASSWORD_FILE",
+   "type": "path"
+  },
+  "defaults.verbose_to_stderr": {
+   "choices": null,
+   "name": "VERBOSE_TO_STDERR",
+   "type": "bool"
+  },
+  "defaults.verbosity": {
+   "choices": null,
+   "name": "DEFAULT_VERBOSITY",
+   "type": "integer"
+  },
+  "defaults.win_async_startup_timeout": {
+   "choices": null,
+   "name": "WIN_ASYNC_STARTUP_TIMEOUT",
+   "type": "integer"
+  },
+  "defaults.yaml_valid_extensions": {
+   "choices": null,
+   "name": "YAML_FILENAME_EXTENSIONS",
+   "type": "list"
+  },
+  "diff.always": {
+   "choices": null,
+   "name": "DIFF_ALWAYS",
+   "type": "bool"
+  },
+  "diff.context": {
+   "choices": null,
+   "name": "DIFF_CONTEXT",
+   "type": "integer"
+  },
+  "galaxy.cache_dir": {
+   "choices": null,
+   "name": "GALAXY_CACHE_DIR",
+   "type": "path"
+  },
+  "galaxy.collection_skeleton": {
+   "choices": null,
+   "name": "GALAXY_COLLECTION_SKELETON",
+   "type": "path"
+  },
+  "galaxy.collection_skeleton_ignore": {
+   "choices": null,
+   "name": "GALAXY_COLLECTION_SKELETON_IGNORE",
+   "type": "list"
+  },
+  "galaxy.collections_path_warning": {
+   "choices": null,
+   "name": "GALAXY_COLLECTIONS_PATH_WARNING",
+   "type": "bool"
+  },
+  "galaxy.disable_gpg_verify": {
+   "choices": null,
+   "name": "GALAXY_DISABLE_GPG_VERIFY",
+   "type": "bool"
+  },
+  "galaxy.display_progress": {
+   "choices": null,
+   "name": "GALAXY_DISPLAY_PROGRESS",
+   "type": "bool"
+  },
+  "galaxy.gpg_keyring": {
+   "choices": null,
+   "name": "GALAXY_GPG_KEYRING",
+   "type": "path"
+  },
+  "galaxy.ignore_certs": {
+   "choices": null,
+   "name": "GALAXY_IGNORE_CERTS",
+   "type": "boolean"
+  },
+  "galaxy.ignore_signature_status_codes": {
+   "choices": [
+    "BADARMOR",
+    "BADSIG",
+    "BAD_PASSPHRASE",
+    "ERROR",
+    "ERRSIG",
+    "EXPKEYSIG",
+    "EXPSIG",
+    "FAILURE",
+    "KEYEXPIRED",
+    "KEYREVOKED",
+    "MISSING_PASSPHRASE",
+    "NODATA",
+    "NO_PUBKEY",
+    "NO_SECKEY",
+    "REVKEYSIG",
+    "UNEXPECTED"
+   ],
+   "name": "GALAXY_IGNORE_INVALID_SIGNATURE_STATUS_CODES",
+   "type": "list"
+  },
+  "galaxy.required_valid_signature_count": {
+   "choices": null,
+   "name": "GALAXY_REQUIRED_VALID_SIGNATURE_COUNT",
+   "type": "str"
+  },
+  "galaxy.role_skeleton": {
+   "choices": null,
+   "name": "GALAXY_ROLE_SKELETON",
+   "type": "path"
+  },
+  "galaxy.role_skeleton_ignore": {
+   "choices": null,
+   "name": "GALAXY_ROLE_SKELETON_IGNORE",
+   "type": "list"
+  },
+  "galaxy.server": {
+   "choices": null,
+   "name": "GALAXY_SERVER",
+   "type": "string"
+  },
+  "galaxy.server_list": {
+   "choices": null,
+   "name": "GALAXY_SERVER_LIST",
+   "type": "list"
+  },
+  "galaxy.server_timeout": {
+   "choices": null,
+   "name": "GALAXY_SERVER_TIMEOUT",
+   "type": "int"
+  },
+  "galaxy.token_path": {
+   "choices": null,
+   "name": "GALAXY_TOKEN_PATH",
+   "type": "path"
+  },
+  "inventory.any_unparsed_is_failed": {
+   "choices": null,
+   "name": "INVENTORY_ANY_UNPARSED_IS_FAILED",
+   "type": "boolean"
+  },
+  "inventory.cache": {
+   "choices": null,
+   "name": "INVENTORY_CACHE_ENABLED",
+   "type": "bool"
+  },
+  "inventory.cache_connection": {
+   "choices": null,
+   "name": "INVENTORY_CACHE_PLUGIN_CONNECTION",
+   "type": "string"
+  },
+  "inventory.cache_plugin": {
+   "choices": null,
+   "name": "INVENTORY_CACHE_PLUGIN",
+   "type": "string"
+  },
+  "inventory.cache_prefix": {
+   "choices": null,
+   "name": "INVENTORY_CACHE_PLUGIN_PREFIX",
+   "type": "string"
+  },
+  "inventory.cache_timeout": {
+   "choices": null,
+   "name": "INVENTORY_CACHE_TIMEOUT",
+   "type": "string"
+  },
+  "inventory.enable_plugins": {
+   "choices": null,
+   "name": "INVENTORY_ENABLED",
+   "type": "list"
+  },
+  "inventory.export": {
+   "choices": null,
+   "name": "INVENTORY_EXPORT",
+   "type": "bool"
+  },
+  "inventory.host_pattern_mismatch": {
+   "choices": [
+    "error",
+    "ignore",
+    "warning"
+   ],
+   "name": "HOST_PATTERN_MISMATCH",
+   "type": "string"
+  },
+  "inventory.ignore_extensions": {
+   "choices": null,
+   "name": "INVENTORY_IGNORE_EXTS",
+   "type": "list"
+  },
+  "inventory.ignore_patterns": {
+   "choices": null,
+   "name": "INVENTORY_IGNORE_PATTERNS",
+   "type": "list"
+  },
+  "inventory.inventory_unparsed_warning": {
+   "choices": null,
+   "name": "INVENTORY_UNPARSED_WARNING",
+   "type": "boolean"
+  },
+  "inventory.unparsed_is_failed": {
+   "choices": null,
+   "name": "INVENTORY_UNPARSED_IS_FAILED",
+   "type": "bool"
+  },
+  "jinja2.dont_type_filters": {
+   "choices": null,
+   "name": "STRING_TYPE_FILTERS",
+   "type": "list"
+  },
+  "netconf_connection.ssh_config": {
+   "choices": null,
+   "name": "NETCONF_SSH_CONFIG",
+   "type": "string"
+  },
+  "paramiko_connection.host_key_auto_add": {
+   "choices": null,
+   "name": "PARAMIKO_HOST_KEY_AUTO_ADD",
+   "type": "boolean"
+  },
+  "paramiko_connection.look_for_keys": {
+   "choices": null,
+   "name": "PARAMIKO_LOOK_FOR_KEYS",
+   "type": "boolean"
+  },
+  "persistent_connection.ansible_connection_path": {
+   "choices": null,
+   "name": "ANSIBLE_CONNECTION_PATH",
+   "type": "path"
+  },
+  "persistent_connection.command_timeout": {
+   "choices": null,
+   "name": "PERSISTENT_COMMAND_TIMEOUT",
+   "type": "int"
+  },
+  "persistent_connection.connect_retry_timeout": {
+   "choices": null,
+   "name": "PERSISTENT_CONNECT_RETRY_TIMEOUT",
+   "type": "integer"
+  },
+  "persistent_connection.connect_timeout": {
+   "choices": null,
+   "name": "PERSISTENT_CONNECT_TIMEOUT",
+   "type": "integer"
+  },
+  "persistent_connection.control_path_dir": {
+   "choices": null,
+   "name": "PERSISTENT_CONTROL_PATH_DIR",
+   "type": "path"
+  },
+  "privilege_escalation.agnostic_become_prompt": {
+   "choices": null,
+   "name": "AGNOSTIC_BECOME_PROMPT",
+   "type": "boolean"
+  },
+  "privilege_escalation.become": {
+   "choices": null,
+   "name": "DEFAULT_BECOME",
+   "type": "boolean"
+  },
+  "privilege_escalation.become_allow_same_user": {
+   "choices": null,
+   "name": "BECOME_ALLOW_SAME_USER",
+   "type": "boolean"
+  },
+  "privilege_escalation.become_ask_pass": {
+   "choices": null,
+   "name": "DEFAULT_BECOME_ASK_PASS",
+   "type": "boolean"
+  },
+  "privilege_escalation.become_exe": {
+   "choices": null,
+   "name": "DEFAULT_BECOME_EXE",
+   "type": "string"
+  },
+  "privilege_escalation.become_flags": {
+   "choices": null,
+   "name": "DEFAULT_BECOME_FLAGS",
+   "type": "string"
+  },
+  "privilege_escalation.become_method": {
+   "choices": null,
+   "name": "DEFAULT_BECOME_METHOD",
+   "type": "string"
+  },
+  "privilege_escalation.become_user": {
+   "choices": null,
+   "name": "DEFAULT_BECOME_USER",
+   "type": "string"
+  },
+  "selinux.libvirt_lxc_noseclabel": {
+   "choices": null,
+   "name": "DEFAULT_LIBVIRT_LXC_NOSECLABEL",
+   "type": "boolean"
+  },
+  "selinux.special_context_filesystems": {
+   "choices": null,
+   "name": "DEFAULT_SELINUX_SPECIAL_FS",
+   "type": "list"
+  },
+  "tags.run": {
+   "choices": null,
+   "name": "TAGS_RUN",
+   "type": "list"
+  },
+  "tags.skip": {
+   "choices": null,
+   "name": "TAGS_SKIP",
+   "type": "list"
+  }
+ },
+ "plugin_routing": {
+  "filter": {
+   "cidr_merge": {
+    "redirect": "ansible.netcommon.cidr_merge"
+   },
+   "comp_type5": {
+    "redirect": "ansible.netcommon.comp_type5"
+   },
+   "formerly_core_filter": {
+    "redirect": "ansible.builtin.bool"
+   },
+   "formerly_core_masked_filter": {
+    "redirect": "ansible.builtin.bool"
+   },
+   "gcp_kms_decrypt": {
+    "redirect": "google.cloud.gcp_kms_decrypt"
+   },
+   "gcp_kms_encrypt": {
+    "redirect": "google.cloud.gcp_kms_encrypt"
+   },
+   "hash_salt": {
+    "redirect": "ansible.netcommon.hash_salt"
+   },
+   "hwaddr": {
+    "redirect": "ansible.netcommon.hwaddr"
+   },
+   "ip4_hex": {
+    "redirect": "ansible.netcommon.ip4_hex"
+   },
+   "ipaddr": {
+    "redirect": "ansible.netcommon.ipaddr"
+   },
+   "ipmath": {
+    "redirect": "ansible.netcommon.ipmath"
+   },
+   "ipsubnet": {
+    "redirect": "ansible.netcommon.ipsubnet"
+   },
+   "ipv4": {
+    "redirect": "ansible.netcommon.ipv4"
+   },
+   "ipv6": {
+    "redirect": "ansible.netcommon.ipv6"
+   },
+   "ipwrap": {
+    "redirect": "ansible.netcommon.ipwrap"
+   },
+   "json_query": {
+    "redirect": "community.general.json_query"
+   },
+   "k8s_config_resource_name": {
+    "redirect": "kubernetes.core.k8s_config_resource_name"
+   },
+   "network_in_network": {
+    "redirect": "ansible.netcommon.network_in_network"
+   },
+   "network_in_usable": {
+    "redirect": "ansible.netcommon.network_in_usable"
+   },
+   "next_nth_usable": {
+    "redirect": "ansible.netcommon.next_nth_usable"
+   },
+   "nthhost": {
+    "redirect": "ansible.netcommon.nthhost"
+   },
+   "parse_cli": {
+    "redirect": "ansible.netcommon.parse_cli"
+   },
+   "parse_cli_textfsm": {
+    "redirect": "ansible.netcommon.parse_cli_textfsm"
+   },
+   "parse_xml": {
+    "redirect": "ansible.netcommon.parse_xml"
+   },
+   "previous_nth_usable": {
+    "redirect": "ansible.netcommon.previous_nth_usable"
+   },
+   "random_mac": {
+    "redirect": "community.general.random_mac"
+   },
+   "reduce_on_network": {
+    "redirect": "ansible.netcommon.reduce_on_network"
+   },
+   "slaac": {
+    "redirect": "ansible.netcommon.slaac"
+   },
+   "type5_pw": {
+    "redirect": "ansible.netcommon.type5_pw"
+   },
+   "vlan_parser": {
+    "redirect": "ansible.netcommon.vlan_parser"
+   }
+  },
+  "lookup": {
+   "avi": {
+    "redirect": "community.network.avi"
+   },
+   "aws_account_attribute": {
+    "redirect": "amazon.aws.aws_account_attribute"
+   },
+   "aws_secret": {
+    "redirect": "amazon.aws.aws_secret"
+   },
+   "aws_service_ip_ranges": {
+    "redirect": "amazon.aws.aws_service_ip_ranges"
+   },
+   "aws_ssm": {
+    "redirect": "amazon.aws.aws_ssm"
+   },
+   "cartesian": {
+    "redirect": "community.general.cartesian"
+   },
+   "chef_databag": {
+    "redirect": "community.general.chef_databag"
+   },
+   "conjur_variable": {
+    "redirect": "cyberark.conjur.conjur_variable"
+   },
+   "consul_kv": {
+    "redirect": "community.general.consul_kv"
+   },
+   "cpm_metering": {
+    "redirect": "wti.remote.cpm_metering"
+   },
+   "cpm_status": {
+    "redirect": "wti.remote.cpm_status"
+   },
+   "credstash": {
+    "redirect": "community.general.credstash"
+   },
+   "cyberarkpassword": {
+    "redirect": "community.general.cyberarkpassword"
+   },
+   "dig": {
+    "redirect": "community.general.dig"
+   },
+   "dnstxt": {
+    "redirect": "community.general.dnstxt"
+   },
+   "etcd": {
+    "redirect": "community.general.etcd"
+   },
+   "filetree": {
+    "redirect": "community.general.filetree"
+   },
+   "flattened": {
+    "redirect": "community.general.flattened"
+   },
+   "formerly_core_lookup": {
+    "redirect": "testns.testcoll.mylookup"
+   },
+   "gcp_storage_file": {
+    "redirect": "community.google.gcp_storage_file"
+   },
+   "grafana_dashboard": {
+    "redirect": "community.grafana.grafana_dashboard"
+   },
+   "hashi_vault": {
+    "redirect": "community.hashi_vault.hashi_vault"
+   },
+   "hiera": {
+    "redirect": "community.general.hiera"
+   },
+   "k8s": {
+    "redirect": "kubernetes.core.k8s"
+   },
+   "keyring": {
+    "redirect": "community.general.keyring"
+   },
+   "laps_password": {
+    "redirect": "community.windows.laps_password"
+   },
+   "lastpass": {
+    "redirect": "community.general.lastpass"
+   },
+   "lmdb_kv": {
+    "redirect": "community.general.lmdb_kv"
+   },
+   "manifold": {
+    "redirect": "community.general.manifold"
+   },
+   "mongodb": {
+    "redirect": "community.mongodb.mongodb"
+   },
+   "nios": {
+    "redirect": "community.general.nios"
+   },
+   "nios_next_ip": {
+    "redirect": "community.general.nios_next_ip"
+   },
+   "nios_next_network": {
+    "redirect": "community.general.nios_next_network"
+   },
+   "onepassword": {
+    "redirect": "community.general.onepassword"
+   },
+   "onepassword_raw": {
+    "redirect": "community.general.onepassword_raw"
+   },
+   "openshift": {
+    "redirect": "kubernetes.core.openshift"
+   },
+   "passwordstore": {
+    "redirect": "community.general.passwordstore"
+   },
+   "rabbitmq": {
+    "redirect": "community.rabbitmq.rabbitmq"
+   },
+   "redis": {
+    "redirect": "community.general.redis"
+   },
+   "shelvefile": {
+    "redirect": "community.general.shelvefile"
+   },
+   "skydive": {
+    "redirect": "community.skydive.skydive"
+   }
+  },
+  "test": {
+   "formerly_core_masked_test": {
+    "redirect": "ansible.builtin.search"
+   },
+   "formerly_core_test": {
+    "redirect": "ansible.builtin.search"
+   }
+  }
+ },
+ "sha256": "59e3d507ec97aadd0775e25ab5b7c4f7bca4ddae7e8fe417a849b2a1c3bc4dfc",
+ "source": "tests/fixtures (subset of ansible-core 2.16.20)"
+}

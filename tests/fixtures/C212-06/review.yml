@@ -1,0 +1,6 @@
+# aapconv-test: kind=play
+- hosts: all
+  tasks:
+    - name: Type not defined in the repository
+      debug: msg=a
+      when: extra_flag

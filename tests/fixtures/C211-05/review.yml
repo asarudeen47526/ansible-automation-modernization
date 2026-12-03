@@ -1,0 +1,4 @@
+# aapconv-test: kind=ee path=execution-environment.yml
+version: 3
+dependencies:
+  python: requirements.txt

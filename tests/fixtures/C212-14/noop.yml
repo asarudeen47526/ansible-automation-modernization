@@ -1,0 +1,5 @@
+# aapconv-test: kind=tasks
+- debug:
+    msg: "{{ pw | password_hash('bcrypt', ident='2b') }}"
+- debug:
+    msg: "{{ pw | password_hash('sha512') }}"

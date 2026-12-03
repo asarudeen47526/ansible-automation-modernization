@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ansible Automation Modernization | Accenture</title>
+<style>
+  :root{--purple:#A100FF;--purple-d:#7500C0;--ink:#111114;--muted:#5b5b66;--line:#e2e2e8;--bg:#f6f6f9;
+        --ok:#0b7a35;--ok-bg:#e4f7ea;--warn:#7a4b00;--warn-bg:#fff2d8;--err:#a31515;--err-bg:#fde6e6}
+  *{box-sizing:border-box} body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:#fff;border-bottom:1px solid var(--line)}
+  .bar{height:4px;background:linear-gradient(90deg,var(--purple),var(--purple-d))}
+  .wrap{max-width:1320px;margin:0 auto;padding:0 28px}
+  .hdr{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0}
+  .brand{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--purple-d)} .brand b{color:var(--purple);font-size:15px}
+  h1{margin:6px 0 4px;font-size:30px;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:0;font-size:14px}
+  nav{display:flex;gap:6px}
+  nav button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer}
+  nav button.on{background:#f3e8ff;border-color:#d9b8f5;color:var(--purple-d)}
+  main.wrap{padding-top:24px;padding-bottom:48px}
+  .grid{display:grid;grid-template-columns:400px 1fr;gap:20px;align-items:start}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .card h2{font-size:15px;margin:0 0 12px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .seg label{border:1px solid #cfcfd8;border-radius:10px;padding:10px;cursor:pointer;display:flex;gap:8px;align-items:flex-start;font-size:14px;background:#fff}
+  .seg label small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .seg label.on{border-color:var(--purple);background:#faf5ff;box-shadow:0 0 0 3px #f0e2ff}
+  .seg input{accent-color:var(--purple);margin-top:3px}
+  .drop{border:2px dashed #cdb3ea;border-radius:12px;padding:24px 14px;text-align:center;background:#fbf8ff;cursor:pointer}
+  .drop.over,.drop:hover{border-color:var(--purple);background:#f5ecff}
+  .drop b{color:var(--purple-d)} .drop small{display:block;color:var(--muted);margin-top:6px}
+  label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:12px 0 5px}
+  input.t,select{width:100%;padding:9px 10px;border:1px solid #cfcfd8;border-radius:8px;background:#fff;color:var(--ink);font-size:14px;font-family:inherit}
+  input.t:focus,select:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px #f0e2ff}
+  input.t:disabled{background:#f4f4f7;color:var(--muted)}
+  .inline{display:flex;gap:8px} .inline>*:first-child{flex:1}
+  .hint{font-size:12px;color:var(--muted);margin-top:5px} .hint a{color:var(--purple-d);cursor:pointer;font-weight:600}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:9px;padding:10px 16px;font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;font-family:inherit}
+  .btn.primary{background:var(--purple);color:#fff} .btn.primary:hover{background:var(--purple-d)}
+  .btn.primary:disabled{background:#cbb5df;cursor:not-allowed} .btn.wide{width:100%;margin-top:16px}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid #cfcfd8;padding:8px 12px;font-size:13px} .btn.ghost:hover{background:#f2f2f6}
+  .btn.danger{background:#fff;color:var(--err);border:1px solid #f0c4c4;padding:8px 12px;font-size:13px}
+  .jobs{margin-top:20px} .job{padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;background:#fff}
+  .job:hover{border-color:#cdb3ea} .job.sel{border-color:var(--purple);box-shadow:0 0 0 3px #f0e2ff}
+  .job .n{font-weight:600;font-size:14px} .job .m{font-size:12px;color:var(--muted);margin-top:3px}
+  .pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;white-space:nowrap}
+  .s-completed,.s-converted,.s-ok{background:var(--ok-bg);color:var(--ok)} .s-running,.s-queued{background:#efe3ff;color:var(--purple-d)}
+  .s-failed{background:var(--err-bg);color:var(--err)} .s-review,.s-warn{background:var(--warn-bg);color:var(--warn)} .s-unchanged{background:#eee;color:#444}
+  .empty{color:var(--muted);text-align:center;padding:60px 20px}
+  .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:18px 0 8px}
+  .step{font-size:12px;color:var(--muted);text-align:center}
+  .step .dot{height:6px;border-radius:6px;background:#e7e7ee;margin-bottom:8px}
+  .step.done .dot{background:var(--purple)} .step.cur .dot{background:linear-gradient(90deg,var(--purple) 50%,#e7e7ee 50%);background-size:200% 100%;animation:mv 1.2s linear infinite}
+  .step.cur{color:var(--purple-d);font-weight:700} .step.done{color:var(--ink)}
+  @keyframes mv{from{background-position:100% 0}to{background-position:0 0}}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:14px 0}
+  .kpi{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff} .kpi .l{font-size:12px;color:var(--muted)} .kpi .v{font-size:24px;font-weight:700;margin-top:3px}
+  .note{padding:10px 12px;border-radius:10px;font-size:13px;margin-top:10px}
+  .note.warn{background:var(--warn-bg);border:1px solid #f3c98a;color:var(--warn)} .note.err{background:var(--err-bg);border:1px solid #f0c4c4;color:var(--err)}
+  .note.ok{background:var(--ok-bg);border:1px solid #bfe8cd;color:var(--ok)}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .src{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
+  .tools{display:flex;gap:8px;margin:12px 0} input.search{flex:1}
+  table{width:100%;border-collapse:collapse;font-size:13px} th{text-align:left;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:8px}
+  td{padding:8px;border-bottom:1px solid #f0f0f4} tr.r{cursor:pointer} tr.r:hover td{background:#faf6ff}
+  code{font-family:Consolas,Menlo,monospace;font-size:12px;background:#f2ecfa;color:#5a0099;padding:1px 5px;border-radius:4px}
+  .drawer{position:fixed;top:0;right:0;width:min(860px,96vw);height:100vh;background:#fff;border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.12);transform:translateX(105%);transition:.25s;display:flex;flex-direction:column;z-index:10}
+  .drawer.open{transform:none} .drawer .dh{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+  .drawer .db{padding:16px 20px;overflow:auto}
+  ul.items{padding-left:18px;font-size:13px;line-height:1.75;margin:6px 0 14px} li.error{color:var(--err)} li.warning::marker{color:#d48a00} li.chg::marker{color:var(--ok)}
+  pre.diff{background:#16161c;color:#e7e7ee;padding:12px;border-radius:10px;font-size:12px;line-height:1.5;overflow:auto}
+  .add{color:#7ee2a0}.del{color:#ff9e9e}.hunk{color:#c79bff}
+  h3{font-size:13px;margin:12px 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+  .conn{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+  .conn .n{font-weight:600} .conn .m{font-size:12px;color:var(--muted);margin-top:2px;word-break:break-all}
+  .chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:12px} .chk input{accent-color:var(--purple)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
+  .hidden{display:none!important}
+  @media (max-width:1050px){.grid,.sgrid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="bar"></div><div class="wrap hdr">
+  <div><div class="brand"><b>accenture</b> &nbsp;·&nbsp; AUTOMATION ACCELERATOR</div>
+    <h1>Ansible Automation Modernization</h1>
+    <p class="sub">Convert legacy Ansible playbook repositories to current, supported automation standards at scale.</p></div>
+  <nav><button id="navWork" class="on" onclick="show('work')">Workspace</button><button id="navSet" onclick="show('settings')">⚙ Settings</button></nav>
+</div></header>
+
+<main class="wrap">
+<div id="viewWork" class="grid">
+  <section>
+    <div class="card">
+      <h2>New modernization job</h2>
+      <div class="seg" id="srcSeg">
+        <label class="on"><input type="radio" name="src" value="zip" checked><span>Upload ZIP folder<small>Repository archive from your machine</small></span></label>
+        <label><input type="radio" name="src" value="scm"><span>SCM repository<small>Repository URL and branch</small></span></label>
+      </div>
+      <div id="srcZip">
+        <div class="drop" id="drop"><b>Drop a repository .zip here</b><small id="fname">or click to browse</small>
+          <input type="file" id="file" accept=".zip" hidden></div>
+      </div>
+      <div id="srcScm" class="hidden">
+        <label class="f">SCM</label>
+        <select id="scmType"><option value="bitbucket">Bitbucket</option><option value="github">GitHub</option></select>
+        <label class="f">Connector</label>
+        <select id="conn"></select>
+        <div class="hint" id="connHint"></div>
+        <label class="f">Repository URL</label>
+        <input class="t" id="repoUrl" placeholder="https://bitbucket.company.com/scm/proj/repo.git">
+        <label class="f">Branch</label>
+        <div class="inline"><input class="t" id="branch" list="branchList" placeholder="e.g. main or develop"><button class="btn ghost" id="loadBr" type="button">Load branches</button></div>
+        <datalist id="branchList"></datalist>
+        <div class="hint" id="brHint"></div>
+      </div>
+      <label class="f">Mode</label>
+      <select id="mode"><option value="convert">Convert: produce modernized repository</option><option value="assess">Assess: inventory and findings only</option></select>
+      <button class="btn primary wide" id="start" disabled>Start modernization</button>
+      <div id="startErr"></div>
+    </div>
+    <div class="jobs" id="jobs"></div>
+  </section>
+  <section class="card" id="detail"><div class="empty">Choose a repository to start, or select a previous job.</div></section>
+</div>
+
+<div id="viewSettings" class="hidden">
+  <div class="sgrid">
+    <section class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">SCM connectors</h2>
+        <button class="btn ghost" onclick="editConn()">+ Add connector</button></div>
+      <p class="hint" style="margin:6px 0 14px">Connectors store the server address and an access token used to pull repositories. Tokens are encrypted and are never shown again after saving.</p>
+      <div id="connList"></div>
+    </section>
+    <section>
+      <div class="card hidden" id="connForm" style="margin-bottom:20px">
+        <h2 id="cfTitle">Add connector</h2>
+        <input type="hidden" id="cfId">
+        <label class="f">SCM</label>
+        <select id="cfScm"><option value="bitbucket">Bitbucket</option><option value="github">GitHub</option></select>
+        <label class="f">Hosting</label><select id="cfType"></select>
+        <label class="f">Server URL</label><input class="t" id="cfBase" placeholder="https://bitbucket.company.com">
+        <div class="two">
+          <div><label class="f">Username</label><input class="t" id="cfUser" autocomplete="off"></div>
+          <div><label class="f">Access token</label><input class="t" id="cfToken" type="password" autocomplete="new-password"></div>
+        </div>
+        <div class="hint" id="cfHelp"></div>
+        <label class="f">Custom CA bundle path (optional)</label><input class="t" id="cfCa" placeholder="/etc/pki/tls/certs/company-ca.pem">
+        <label class="chk"><input type="checkbox" id="cfTls" checked> Verify TLS certificates</label>
+        <div class="row" style="margin-top:16px"><button class="btn primary" onclick="saveConn()">Save connector</button>
+          <button class="btn ghost" onclick="$('#connForm').classList.add('hidden')">Cancel</button></div>
+        <div id="cfMsg"></div>
+      </div>
+      <div class="card">
+        <h2>Conversion settings</h2>
+        <label class="f">Target platform</label><input class="t" id="target" disabled>
+        <label class="f">ansible-lint profile for load checks</label>
+        <select id="level"><option value="production">Production (strictest)</option><option value="shared">Shared content</option>
+          <option value="safety">Safety</option><option value="moderate">Moderate</option><option value="basic">Basic</option><option value="min">Minimal</option></select>
+        <label class="chk"><input type="checkbox" id="autoRem"> Optional rule R4: convert with_items to loop</label>
+        <label class="chk"><input type="checkbox" id="synVal"> Run static load checks in the local 2.16 toolchain (syntax-check, list-tasks, ansible-lint, ansible-doc)</label>
+        <div class="row" style="margin-top:16px"><button class="btn primary" onclick="saveSettings()">Save settings</button></div>
+        <div id="setMsg"></div>
+        <h3 style="margin-top:20px">System</h3>
+        <div class="row" style="font-size:14px">Conversion engine <span id="engine" class="pill">…</span> <span class="hint" id="ver"></span></div>
+      </div>
+    </section>
+  </div>
+</div>
+</main>
+<footer>Every change comes from a named rule and is proven equivalent by static verification. Nothing is run against hosts. Have the owner test before switching job templates.</footer>
+
+<aside class="drawer" id="drawer"><div class="dh"><div><div id="dtitle" style="font-weight:700"></div><div id="dsub" style="font-size:12px;color:var(--muted)"></div></div>
+  <button class="btn ghost" onclick="closeDrawer()">Close</button></div><div class="db" id="dbody"></div></aside>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LABEL = {converted:"Converted", review:"Needs review", failed:"Failed", unchanged:"Unchanged"};
+const RESULT = {CERTIFIED:"s-ok", INCOMPLETE:"s-warn", REVIEW:"s-review"};
+const SCM = {github:"GitHub", bitbucket:"Bitbucket"};
+const STEPS = ["Retrieving repository","Analyzing","Converting","Validating","Preparing results"];
+const PH = {bitbucket:"https://bitbucket.company.com/scm/proj/repo.git", github:"https://github.com/org/repo.git"};
+const HOSTING = {bitbucket:{bitbucket_server:"Data Center / Server (self-hosted)", bitbucket_cloud:"Cloud (bitbucket.org)"},
+                 github:{github:"Cloud (github.com)", github_enterprise:"Enterprise Server (self-hosted)"}};
+let selected=null, poll=null, files=[], filter="all", chosen=null, connectors=[], settings=null;
+
+async function api(path, opts={}){
+  if(opts.json){ opts.method = opts.method || "POST"; opts.headers = {"Content-Type":"application/json"}; opts.body = JSON.stringify(opts.json); }
+  const r = await fetch(path, opts);
+  if(!r.ok){ const d = await r.json().catch(()=>({})); throw new Error(typeof d.detail === "string" ? d.detail : (d.detail?.[0]?.msg || r.statusText)); }
+  return r.json();
+}
+const note = (el, cls, msg) => { $(el).innerHTML = msg ? `<div class="note ${cls}">${esc(msg)}</div>` : ""; };
+
+function show(v){
+  $("#viewWork").classList.toggle("hidden", v!=="work"); $("#viewSettings").classList.toggle("hidden", v!=="settings");
+  $("#navWork").classList.toggle("on", v==="work"); $("#navSet").classList.toggle("on", v==="settings");
+  if(v==="settings") loadSettings(); else loadConnectors();
+}
+
+/* ---------------- source selection ---------------- */
+document.querySelectorAll('input[name="src"]').forEach(r => r.onchange = () => {
+  document.querySelectorAll("#srcSeg label").forEach(l => l.classList.toggle("on", l.querySelector("input").checked));
+  const scm = srcMode()==="scm"; $("#srcZip").classList.toggle("hidden", scm); $("#srcScm").classList.toggle("hidden", !scm);
+  note("#startErr"); validate();
+});
+const srcMode = () => document.querySelector('input[name="src"]:checked').value;
+const drop=$("#drop"), input=$("#file");
+drop.onclick=()=>input.click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add("over");};
+drop.ondragleave=()=>drop.classList.remove("over");
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");choose(e.dataTransfer.files[0]);};
+input.onchange=()=>choose(input.files[0]);
+function choose(f){ if(!f) return; if(!f.name.toLowerCase().endsWith(".zip")){ alert("Please select a .zip file."); return; }
+  chosen=f; $("#fname").textContent=`${f.name} · ${(f.size/1048576).toFixed(1)} MB`; validate(); }
+
+$("#scmType").onchange = () => { fillConnSelect(); $("#branchList").innerHTML=""; $("#brHint").textContent=""; validate(); };
+["#conn","#repoUrl","#branch"].forEach(s => $(s).oninput = $(s).onchange = validate);
+function fillConnSelect(){
+  const t=$("#scmType").value, list=connectors.filter(c=>c.scm===t);
+  $("#conn").innerHTML = list.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("") || `<option value="">No ${SCM[t]} connector</option>`;
+  $("#conn").disabled = !list.length;
+  $("#connHint").innerHTML = list.length ? "" : `Add a ${SCM[t]} connector in <a onclick="show('settings');editConn(null,'${t}')">Settings</a>.`;
+  $("#repoUrl").placeholder = PH[t];
+}
+function validate(){
+  const ok = srcMode()==="zip" ? !!chosen : !!($("#conn").value && $("#repoUrl").value.trim() && $("#branch").value.trim());
+  $("#start").disabled = !ok;
+}
+$("#loadBr").onclick = async () => {
+  if(!$("#conn").value || !$("#repoUrl").value.trim()){ $("#brHint").textContent="Select a connector and enter the repository URL first."; return; }
+  $("#loadBr").disabled=true; $("#brHint").textContent="Loading branches…";
+  try{ const r = await api("/api/scm/branches",{json:{connector_id:$("#conn").value, repo_url:$("#repoUrl").value.trim()}});
+    $("#branchList").innerHTML = r.branches.map(b=>`<option value="${esc(b)}">`).join("");
+    if(!$("#branch").value && r.branches.length) $("#branch").value = r.branches[0];
+    $("#brHint").textContent = `${r.branches.length} branches found. Default: ${r.branches[0]||"–"}`; validate();
+  }catch(e){ $("#brHint").innerHTML = `<span style="color:var(--err)">${esc(e.message)}</span>`; }
+  $("#loadBr").disabled=false;
+};
+$("#start").onclick = async () => {
+  note("#startErr"); $("#start").disabled=true; $("#start").textContent = srcMode()==="zip" ? "Uploading…" : "Starting…";
+  try{
+    let j;
+    if(srcMode()==="zip"){ const fd=new FormData(); fd.append("file",chosen); fd.append("mode",$("#mode").value);
+      j = await api("/api/jobs/upload",{method:"POST", body:fd}); }
+    else j = await api("/api/jobs/scm",{json:{connector_id:$("#conn").value, repo_url:$("#repoUrl").value.trim(), branch:$("#branch").value.trim(), mode:$("#mode").value}});
+    await loadJobs(); select(j.id);
+  }catch(e){ note("#startErr","err",e.message); }
+  $("#start").textContent="Start modernization"; validate();
+};
+
+/* ---------------- jobs ---------------- */
+function srcText(s){ if(!s) return ""; if(s.type==="scm") return `${SCM[s.scm]} · ${s.branch}${s.commit?" @ "+s.commit.slice(0,8):""}`; return "ZIP upload"; }
+async function loadJobs(){
+  const jobs = await api("/api/jobs");
+  $("#jobs").innerHTML = jobs.length ? `<div style="font-size:12px;font-weight:600;color:var(--muted);margin:0 2px 8px">RECENT JOBS</div>` +
+    jobs.map(j=>`<div class="job ${j.id===selected?'sel':''}" onclick="select('${j.id}')">
+      <div class="row" style="justify-content:space-between"><span class="n">${esc(j.name)}</span><span class="pill s-${j.status}">${j.status}</span></div>
+      <div class="m">${new Date(j.created*1000).toLocaleString()} · ${esc(srcText(j.source))} · ${esc(j.mode)}</div></div>`).join("") : "";
+}
+async function select(id){ selected=id; filter="all"; clearInterval(poll); await refresh(); poll=setInterval(refresh,1500); loadJobs(); }
+async function refresh(){
+  const j = await api(`/api/jobs/${selected}`);
+  if(j.status==="completed"||j.status==="failed"){ clearInterval(poll); files = j.status==="completed" ? await api(`/api/jobs/${selected}/files`) : []; loadJobs(); }
+  render(j);
+}
+function render(j){
+  const s=j.summary||{}, sc=s.status_counts||{}, done=j.status==="completed", src=j.source||{};
+  const art=n=>`/api/jobs/${j.id}/artifacts/${n}`;
+  const srcLine = src.type==="scm" ? `${SCM[src.scm]} · ${esc(src.repo_url)} · branch <b>${esc(src.branch)}</b>${src.commit?` @ <code>${esc(src.commit.slice(0,10))}</code>`:""}` : `ZIP upload · ${esc(src.filename||"")}`;
+  let h = `<div class="row" style="justify-content:space-between;align-items:flex-start"><div><div style="font-size:20px;font-weight:700">${esc(j.name)}</div>
+    <div class="src">${srcLine}</div><div class="src">${esc(j.mode==="assess"?"Assessment":"Conversion")}${s.duration_sec!=null?` · ${s.duration_sec}s`:""}</div></div>
+    <span class="pill s-${j.status}">${j.status.toUpperCase()}</span></div>`;
+  if(!done){
+    const cur = STEPS.indexOf(j.stage);
+    h += `<div class="steps">${STEPS.map((st,i)=>`<div class="step ${j.status==="failed"?"":(i<cur?"done":i===cur?"cur":"")}"><div class="dot"></div>${st}</div>`).join("")}</div>`;
+    if(j.status==="failed") h += `<div class="note err"><b>Job failed.</b> ${esc(j.error||"")}</div>`;
+    else if(j.status==="queued") h += `<div class="hint">Waiting for a free worker…</div>`;
+  } else {
+    const val = s.ansible_files ? `${s.certified}/${s.ansible_files}` : "–";
+    h += `<div class="kpis">${[["Ansible files",s.ansible_files],["Rule changes",s.auto_changes],["Converted",sc.converted],["Needs review",sc.review],["Failed",sc.failed],["Certified",val]]
+      .map(([l,v])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${esc(v)}</div></div>`).join("")}</div>`;
+    h += `<div class="row" style="margin-top:12px;gap:8px">Certificate <span class="pill ${RESULT[s.result]||""}">${esc(s.result||"")}</span></div>`;
+    (s.checks||[]).forEach(c=>{ h += `<div class="src">${esc(c.name)}: <b>${esc(c.status)}</b> · ${esc(c.summary)}</div>`; });
+    if(s.result==="INCOMPLETE") h += `<div class="note warn"><b>Static equivalence passed, but some checks were not run.</b> Enable the 2.16 load checks in Settings (requires ansible-core 2.16 and ansible-lint on this server).</div>`;
+    h += `<div class="row" style="margin-top:12px">
+      ${j.mode==="convert"?`<a class="btn ghost" href="${art('converted-repo.zip')}">⬇ Modernized repository</a>`:""}
+      <a class="btn ghost" href="${art('report.html')}" target="_blank">Certificate</a>
+      <a class="btn ghost" href="${art('migration.patch')}">⬇ Patch</a>
+      <a class="btn ghost" href="${art('findings.csv')}">⬇ Ledger CSV</a></div>`;
+    if((s.collections_required||[]).length) h += `<div style="font-size:13px;margin-top:12px"><b>Collections required in the target environment:</b> ${s.collections_required.map(c=>`<code>${esc(c)}</code>`).join(" ")}</div>`;
+    h += `<div class="tools"><input class="t search" id="q" placeholder="Filter files…" oninput="drawTable()">
+      <select id="flt" style="width:170px" onchange="filter=this.value;drawTable()">
+      ${["all","failed","review","converted","unchanged"].map(f=>`<option value="${f}" ${f===filter?"selected":""}>${f==="all"?"All statuses":LABEL[f]}</option>`).join("")}</select></div><div id="tbl"></div>`;
+  }
+  const q=$("#q")?.value; $("#detail").innerHTML=h; if(q&&$("#q")) $("#q").value=q; if(done) drawTable();
+}
+function drawTable(){
+  const q=($("#q")?.value||"").toLowerCase();
+  const rows=files.filter(f=>(filter==="all"||f.status===filter)&&f.path.toLowerCase().includes(q));
+  $("#tbl").innerHTML = rows.length ? `<table><tr><th>File</th><th>Type</th><th>Status</th><th>Changes</th><th>Findings</th><th>Certified</th></tr>${
+    rows.map(f=>`<tr class="r" onclick="openFile('${encodeURIComponent(f.path)}')"><td><code>${esc(f.path)}</code></td><td>${esc(f.kind)}</td>
+      <td><span class="pill s-${f.status}">${LABEL[f.status]}</span></td><td>${f.changes.length}</td><td>${f.findings.length}</td>
+      <td>${f.verdict?(f.verdict==="CERTIFIED"?"✔ yes":"✖ review"):"–"}</td></tr>`).join("")}</table>` : `<div class="empty" style="padding:24px">No files match.</div>`;
+}
+function diffHtml(d){ return d.split("\n").map(l=>{const c=l.startsWith("+")&&!l.startsWith("+++")?"add":l.startsWith("-")&&!l.startsWith("---")?"del":l.startsWith("@@")?"hunk":""; return `<span class="${c}">${esc(l)}</span>`;}).join("\n"); }
+function openFile(p){
+  const f=files.find(x=>x.path===decodeURIComponent(p)); if(!f) return;
+  $("#dtitle").textContent=f.path; $("#dsub").innerHTML=`${esc(f.kind)} · <span class="pill s-${f.status}">${LABEL[f.status]}</span>`;
+  let b=`<h3>Automatic changes (${f.changes.length})</h3><ul class="items">${f.changes.map(c=>`<li class="chg">L${c.line} <code>${esc(c.rule)}</code> ${esc(c.message)}</li>`).join("")||"<li>None</li>"}</ul>`;
+  b+=`<h3>Open findings (${f.findings.length})</h3><ul class="items">${f.findings.map(x=>`<li class="${esc(x.severity)}">L${x.line} <code>${esc(x.rule)}</code> <small>${esc(x.severity)}</small><br>${esc(x.message)}</li>`).join("")||"<li>None</li>"}</ul>`;
+  if((f.differences||[]).length) b+=`<h3>Equivalence differences (${f.differences.length})</h3><ul class="items">${f.differences.map(d=>`<li class="warning"><code>${esc(d.path)}</code><br>expected ${esc(d.original)} · found ${esc(d.converted)}</li>`).join("")}</ul>`;
+  b+=`<h3>Diff</h3>${f.diff?`<pre class="diff">${diffHtml(f.diff)}</pre>`:"<p>No textual changes.</p>"}`;
+  $("#dbody").innerHTML=b; $("#drawer").classList.add("open");
+}
+function closeDrawer(){ $("#drawer").classList.remove("open"); }
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeDrawer(); });
+
+/* ---------------- settings & connectors ---------------- */
+async function loadConnectors(){ connectors = await api("/api/connectors"); fillConnSelect(); validate(); renderConnList(); }
+function renderConnList(){
+  $("#connList").innerHTML = connectors.length ? connectors.map(c=>`<div class="conn"><div><div class="n">${esc(c.name)}</div>
+    <div class="m">${esc(c.base_url)}${c.username?` · ${esc(c.username)}`:""} · token ${c.has_token?"saved":"missing"}</div><div id="t_${c.id}"></div></div>
+    <div class="row" style="flex-wrap:nowrap"><button class="btn ghost" onclick="testConn('${c.id}')">Test</button><button class="btn ghost" onclick="editConn('${c.id}')">Edit</button>
+    <button class="btn danger" onclick="delConn('${c.id}')">Delete</button></div></div>`).join("")
+    : `<div class="empty" style="padding:30px">No connectors yet. Add a Bitbucket or GitHub connector to pull repositories by URL.</div>`;
+}
+async function loadSettings(){
+  settings = await api("/api/settings");
+  $("#target").value = settings.target; $("#level").value = settings.validation_level;
+  $("#autoRem").checked = settings.auto_remediation; $("#synVal").checked = settings.syntax_validation;
+  $("#engine").className = "pill " + (settings.engine_ready ? "s-ok" : "s-warn");
+  $("#engine").textContent = settings.engine_ready ? "Ready" : "Not configured";
+  $("#ver").textContent = `v${settings.version}`;
+  await loadConnectors();
+}
+async function saveSettings(){
+  try{ await api("/api/settings",{method:"PUT", json:{validation_level:$("#level").value, auto_remediation:$("#autoRem").checked, syntax_validation:$("#synVal").checked}});
+    note("#setMsg","ok","Settings saved. They apply to new jobs."); }catch(e){ note("#setMsg","err",e.message); }
+}
+const HELP = {
+  github:"Use a fine-grained personal access token with read access to repository contents. Username can stay empty.",
+  github_enterprise:"Server URL is your GitHub Enterprise address. Use a personal access token with repo read scope.",
+  bitbucket_cloud:"Enter your Bitbucket username with an app password / API token (Repositories: Read), or leave username empty to use a repository or workspace access token.",
+  bitbucket_server:"Server URL is the Bitbucket base address. Enter your username and an HTTP access token with Repository read permission."};
+function fillHosting(scm, type){
+  $("#cfType").innerHTML = Object.entries(HOSTING[scm]).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+  if(type) $("#cfType").value = type;
+  onHosting();
+}
+function onHosting(){
+  const t=$("#cfType").value, d=settings.scm_types[t];
+  $("#cfBase").disabled = !!d.base;
+  if(d.base) $("#cfBase").value = d.base;
+  else if(Object.values(settings.scm_types).some(x=>x.base && x.base===$("#cfBase").value)) $("#cfBase").value = "";
+  $("#cfBase").placeholder = t==="github_enterprise" ? "https://github.company.com" : "https://bitbucket.company.com";
+  $("#cfUser").placeholder = d.default_user ? "optional" : "required";
+  $("#cfHelp").textContent = HELP[t];
+}
+$("#cfScm").onchange = () => fillHosting($("#cfScm").value);
+$("#cfType").onchange = onHosting;
+async function editConn(id, scmPref){
+  if(!settings) settings = await api("/api/settings");
+  const c = connectors.find(x=>x.id===id);
+  $("#connForm").classList.remove("hidden"); note("#cfMsg");
+  $("#cfTitle").textContent = c ? "Edit connector" : "Add connector";
+  $("#cfId").value = c?.id || "";
+  $("#cfScm").value = c?.scm || scmPref || "bitbucket";
+  $("#cfBase").value = c?.base_url || "";
+  fillHosting($("#cfScm").value, c?.type);
+  if(c && !settings.scm_types[c.type].base) $("#cfBase").value = c.base_url;
+  $("#cfUser").value = c?.username || ""; $("#cfToken").value = ""; $("#cfToken").placeholder = c?.has_token ? "•••••••• (unchanged)" : "";
+  $("#cfCa").value = c?.ca_bundle || ""; $("#cfTls").checked = c ? c.verify_tls : true;
+}
+async function saveConn(){
+  const id=$("#cfId").value, body={name:SCM[$("#cfScm").value], type:$("#cfType").value, base_url:$("#cfBase").value, username:$("#cfUser").value,
+    token:$("#cfToken").value, verify_tls:$("#cfTls").checked, ca_bundle:$("#cfCa").value};
+  try{ await api(id?`/api/connectors/${id}`:"/api/connectors",{method:id?"PUT":"POST", json:body});
+    $("#connForm").classList.add("hidden"); await loadConnectors(); }
+  catch(e){ note("#cfMsg","err",e.message); }
+}
+async function testConn(id){
+  $("#t_"+id).innerHTML=`<div class="hint">Testing…</div>`;
+  try{ const r=await api(`/api/connectors/${id}/test`,{method:"POST"}); $("#t_"+id).innerHTML=`<div class="note ok">${esc(r.message)}</div>`; }
+  catch(e){ $("#t_"+id).innerHTML=`<div class="note err">${esc(e.message)}</div>`; }
+}
+async function delConn(id){ if(!confirm("Delete this connector? Its saved token will be removed.")) return; await api(`/api/connectors/${id}`,{method:"DELETE"}); loadConnectors(); }
+
+loadConnectors(); loadJobs();
+</script>
+</body>
+</html>

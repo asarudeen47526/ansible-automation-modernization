@@ -1,0 +1,10 @@
+# aapconv-test: kind=tasks
+- name: Template in a conditional
+  debug: msg=x
+  when: "{{ needs_reboot }}"
+- name: Possibly non-boolean
+  debug: msg=x
+  when: manage_firewall
+- name: Template inside a template
+  debug:
+    msg: "{{ lookup('env', '{{ var_name }}') }}"

@@ -1,0 +1,3 @@
+# aapconv-test: kind=tasks
+- args: {}
+  command: /bin/true

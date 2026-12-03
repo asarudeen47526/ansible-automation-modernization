@@ -1,0 +1,5 @@
+# aapconv-test: kind=requirements needed=ansible.posix,community.general,community.mysql
+---
+collections:
+  - name: community.general   # pinned by the platform team
+    version: ">=7.0.0"

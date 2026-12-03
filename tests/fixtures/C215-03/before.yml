@@ -1,0 +1,7 @@
+# aapconv-test: kind=play
+- hosts: all
+  vars:
+    - http_port: 80
+    - max_clients: 200
+  tasks:
+    - debug: msg=hi

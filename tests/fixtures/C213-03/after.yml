@@ -1,0 +1,3 @@
+# aapconv-test: kind=tasks
+- debug:
+    msg: "value={{ item if item is not none }}"

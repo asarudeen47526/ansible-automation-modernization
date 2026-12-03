@@ -1,0 +1,9 @@
+# aapconv-test: kind=tasks
+- name: Removed from community.general (tombstone)
+  docker: name=app image=app:1
+- name: Removed from ansible-core (tombstone)
+  ec2: instance_type=t2.micro
+- name: Deprecated redirect
+  old_cloud: name=x
+- name: Not in the routing table
+  frobnicate: a=b

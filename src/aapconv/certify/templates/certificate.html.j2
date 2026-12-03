@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversion certificate: {{ c.repo }} / {{ c.branch }}</title>
+<style>
+  :root { --fg:#1d2330; --muted:#5b6475; --line:#d9dde5; --bg:#ffffff; --ok:#1a7f45; --warn:#9a6700; --bad:#b42318; --chip:#f2f4f7; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e6e9ef; --muted:#a3abba; --line:#353b47; --bg:#14171c; --chip:#1f242c; } }
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); margin: 0; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 32px 0 8px; }
+  .muted { color: var(--muted); }
+  .result { display: inline-block; font-weight: 700; padding: 4px 12px; border-radius: 6px; margin: 12px 0; }
+  .CERTIFIED { color: #fff; background: var(--ok); } .INCOMPLETE { color: #fff; background: var(--warn); } .REVIEW { color: #fff; background: var(--bad); }
+  table { border-collapse: collapse; width: 100%; } td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  code { background: var(--chip); padding: 1px 5px; border-radius: 4px; font-size: 13px; word-break: break-all; }
+  .passed { color: var(--ok); font-weight: 600; } .failed { color: var(--bad); font-weight: 600; } .not-run { color: var(--warn); font-weight: 600; }
+  ul { padding-left: 20px; } li { margin: 2px 0; } .wrap { overflow-x: auto; }
+</style>
+</head>
+<body><main>
+<h1>Conversion certificate</h1>
+<div class="muted">{{ c.repo }} &middot; branch <code>{{ c.branch }}</code> &middot; LOB {{ c.lob }} &middot; target {{ target }}</div>
+<div class="result {{ c.result.value }}">{{ c.result.value }}</div>
+
+<div class="wrap"><table>
+  <tr><th>Source commit</th><td><code>{{ c.source_commit or "n/a" }}</code></td></tr>
+  <tr><th>Converted branch</th><td><code>{{ c.target_branch or "n/a" }}</code> @ <code>{{ c.target_commit or "n/a" }}</code></td></tr>
+  <tr><th>Converter</th><td>aapconv {{ c.aapconv_version }} &middot; routing table sha256 <code>{{ c.routing_sha256[:16] }}</code></td></tr>
+  <tr><th>Files</th><td>{% for k, v in c.file_counts.items() %}{{ k.replace("_", " ") }}: <b>{{ v }}</b>{% if not loop.last %} &middot; {% endif %}{% endfor %}</td></tr>
+  <tr><th>Rule changes</th><td>{% for k, v in c.rule_counts.items() %}<code>{{ k }}</code> {{ v }}{% if not loop.last %} &middot; {% endif %}{% else %}none{% endfor %}</td></tr>
+</table></div>
+
+<h2>Checks</h2>
+<div class="wrap"><table>
+  <tr><th>Check</th><th>Status</th><th>Summary</th></tr>
+  {% for ch in c.checks %}
+  <tr><td>{{ ch.name }}</td><td class="{{ ch.status.value }}">{{ ch.status.value }}</td><td>{{ ch.summary }}
+    {% if ch.details %}<ul>{% for d in ch.details[:50] %}<li><code>{{ d }}</code></li>{% endfor %}</ul>{% if ch.details|length > 50 %}<span class="muted">and {{ ch.details|length - 50 }} more (see JSON)</span>{% endif %}{% endif %}
+  </td></tr>
+  {% endfor %}
+</table></div>
+
+<h2>Job templates ready to switch</h2>
+{% if c.templates_ready %}
+<div class="wrap"><table>
+  <tr><th>Template</th><th>Playbook</th><th>Ready</th></tr>
+  {% for t in c.templates_ready %}
+  <tr><td>{{ t.name }} <span class="muted">(id {{ t.template_id }})</span></td><td><code>{{ t.playbook }}</code></td>
+      <td class="{{ 'passed' if t.ready else 'failed' }}">{{ "yes" if t.ready else "no: " ~ t.reasons|join("; ") }}</td></tr>
+  {% endfor %}
+</table></div>
+{% else %}<p class="muted">No job templates found for this branch, or the readiness check was not run.</p>{% endif %}
+
+<h2>Needs review ({{ c.review_items|length }})</h2>
+{% if c.review_items %}<ul>{% for i in c.review_items[:300] %}<li><code>{{ i }}</code></li>{% endfor %}</ul>{% else %}<p class="muted">Nothing.</p>{% endif %}
+
+<h2>For the owner to test</h2>
+<ul>{% for i in c.owner_test_items[:300] %}<li>{{ i }}</li>{% endfor %}</ul>
+
+<h2>Advisories ({{ c.notes|length }})</h2>
+{% if c.notes %}<ul>{% for i in c.notes[:300] %}<li><code>{{ i }}</code></li>{% endfor %}</ul>{% else %}<p class="muted">Nothing.</p>{% endif %}
+
+<h2>Platform checklist (outside the repository)</h2>
+<ul>{% for i in c.platform_checklist %}<li>{{ i }}</li>{% endfor %}</ul>
+
+<h2>rules.yml catalogue hits</h2>
+{% if c.catalogue %}<table><tr><th>Id</th><th>Changes + findings</th></tr>{% for k, v in c.catalogue.items() %}<tr><td>{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">No catalogue rule fired.</p>{% endif %}
+
+<h2>Rollback</h2>
+<p>{{ c.rollback }}</p>
+<p class="muted">Every change on the converted branch comes from a named rule and is listed in the conversion ledger
+(convert.json). Verification is static: nothing was run against managed hosts or AAP.</p>
+</main></body>
+</html>

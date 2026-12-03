@@ -1,0 +1,16 @@
+# aapconv-test: kind=tasks optional=R4
+- name: Template expression
+  yum:
+    name: "{{ item }}"
+  with_items: "{{ packages }}"
+
+- name: Literal list
+  debug:
+    msg: "{{ item }}"
+  with_items:
+    - one
+    - two
+
+- name: Expression with filters
+  debug: msg={{ item }}
+  with_items: "{{ users | map(attribute='name') | list }}"

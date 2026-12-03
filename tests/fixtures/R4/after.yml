@@ -1,0 +1,16 @@
+# aapconv-test: kind=tasks optional=R4
+- name: Template expression
+  yum:
+    name: "{{ item }}"
+  loop: "{{ packages | flatten(levels=1) }}"
+
+- name: Literal list
+  debug:
+    msg: "{{ item }}"
+  loop:
+    - one
+    - two
+
+- name: Expression with filters
+  debug: msg={{ item }}
+  loop: "{{ (users | map(attribute='name') | list) | flatten(levels=1) }}"

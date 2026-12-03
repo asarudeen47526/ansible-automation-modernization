@@ -1,0 +1,5 @@
+# aapconv-test: kind=tasks
+- command: /bin/sleep 100
+  async: 600
+  vars:
+    ansible_async_dir: /var/tmp/async

@@ -1,0 +1,3 @@
+# Top-level site playbook (Ansible 2.9 style)
+- include: playbooks/webservers.yml
+- include: playbooks/patching.yml

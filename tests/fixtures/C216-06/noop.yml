@@ -1,0 +1,7 @@
+# aapconv-test: kind=play
+- hosts: all
+  vars:
+    flag: "yes"
+  tasks:
+    - debug: msg=x
+      when: flag | bool

@@ -1,0 +1,5 @@
+# aapconv-test: kind=ee path=execution-environment.yml
+version: 3
+images:
+  base_image:
+    name: registry.example.com/ee-minimal:latest

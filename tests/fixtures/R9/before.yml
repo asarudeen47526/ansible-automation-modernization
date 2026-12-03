@@ -1,0 +1,7 @@
+# aapconv-test: kind=tasks
+- name: Always run
+  command: /bin/check
+  always_run: yes
+- name: Last task, default value, no newline at end of file
+  command: /bin/other
+  always_run: no

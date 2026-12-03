@@ -1,0 +1,4 @@
+# aapconv-test: kind=tasks
+- name: Already check_mode
+  command: /bin/check
+  check_mode: false

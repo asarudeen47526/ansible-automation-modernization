@@ -1,0 +1,9 @@
+image: aapconv:2.0.0
+pipelines:
+  branches:
+    "aap216/**":
+      - step:
+          name: aapconv gate (converted branch must convert to nothing and certify)
+          script:
+            - aapconv dir . --out aapconv-output --fail-on review
+          artifacts: [aapconv-output/**]

@@ -1,0 +1,6 @@
+# aapconv-test: kind=tasks
+- name: Empty item in a list
+  debug: msg=a
+  when:
+    - x is defined
+    - ""

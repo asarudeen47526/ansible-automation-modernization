@@ -1,0 +1,4 @@
+# aapconv-test: kind=tasks
+- command: /bin/sleep 100
+  async: 600
+  environment: "{{ {'ANSIBLE_ASYNC_DIR': async_dir} }}"

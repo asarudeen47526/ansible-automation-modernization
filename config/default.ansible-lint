@@ -1,0 +1,11 @@
+# Default configuration applied when the scanned repository has no .ansible-lint of its own.
+profile: production
+offline: true
+exclude_paths:
+  - .git/
+  - .cache/
+  - collections/
+  - molecule/
+skip_list: []
+warn_list:
+  - experimental

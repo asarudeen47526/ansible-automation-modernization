@@ -1,0 +1,4 @@
+# aapconv-test: kind=tasks
+- apt_key:
+    file: /tmp/key.asc
+    url: https://example.com/key.asc

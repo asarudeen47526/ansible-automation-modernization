@@ -1,0 +1,8 @@
+# aapconv-test: kind=play
+- hosts: all
+  vars:
+    app:
+      url: "{{ base_url }}/app"
+  tasks:
+    - debug: msg=x
+      when: app is defined

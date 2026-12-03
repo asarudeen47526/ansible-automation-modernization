@@ -1,0 +1,38 @@
+---
+- name: Configure web tier
+  hosts: webservers
+  sudo: yes
+  gather_facts: yes
+  vars:
+    http_port: 8080
+  pre_tasks:
+    - name: Refresh package cache
+      yum: name=* state=latest update_cache=yes
+      when: "{{ refresh_cache }} == true"
+  roles:
+    - role: webserver
+      sudo_user: apache
+  tasks:
+    - name: Open firewall port
+      firewalld: port={{ http_port }}/tcp permanent=yes state=enabled immediate=yes
+
+    - name: Set config permissions
+      file: path=/etc/httpd/conf/httpd.conf mode=0644 owner=root group=root
+
+    - name: Show status   # keep this comment
+      debug: msg="Web tier configured on {{ inventory_hostname }}"
+
+    - name: Restart if needed
+      command: /usr/local/bin/check_restart.sh
+      register: restart_check
+      ignore_errors: yes
+      always_run: yes
+
+    - name: Install extra packages
+      yum:
+        name: "{{ item }}"
+        state: present
+      with_items: extra_packages
+
+    - name: Mount shared storage
+      mount: path=/data src=nfs01:/export/data fstype=nfs state=mounted

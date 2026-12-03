@@ -1,0 +1,7 @@
+# aapconv-test: kind=play
+- hosts: all
+  vars:
+    pkgs: [httpd]
+  tasks:
+    - debug: msg=x
+      when: pkgs | bool

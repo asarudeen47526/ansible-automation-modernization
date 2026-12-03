@@ -1,0 +1,8 @@
+# aapconv-test: kind=tasks
+- name: Templated
+  command: /bin/check
+  always_run: "{{ run_always }}"
+- name: Both set
+  command: /bin/check
+  always_run: yes
+  check_mode: yes

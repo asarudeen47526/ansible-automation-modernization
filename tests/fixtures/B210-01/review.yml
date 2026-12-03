@@ -1,0 +1,6 @@
+# aapconv-test: kind=play
+- hosts: all
+  gather_facts: maybe
+  tasks:
+    - debug: msg=x
+      ignore_errors: sometimes

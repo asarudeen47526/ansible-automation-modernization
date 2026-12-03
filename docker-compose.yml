@@ -1,0 +1,15 @@
+services:
+  aapconv:
+    build: .
+    image: aapconv:2.0.0
+    ports: ["8080:8080"]
+    environment:
+      AAPCONV_DATA_DIR: /data
+      AAPCONV_MAX_UPLOAD_MB: "500"
+      AAPCONV_PARALLEL_JOBS: "2"
+      # AAPCONV_SECRET_KEY: set from a secret store to encrypt stored SCM tokens with a managed key
+      # AAPCONV_AAP_TOKEN: read-only AAP token (GET only), from a secret store
+    volumes: ["aapconv-data:/data"]
+    restart: unless-stopped
+volumes:
+  aapconv-data: {}

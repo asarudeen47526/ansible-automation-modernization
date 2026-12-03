@@ -1,0 +1,5 @@
+# aapconv-test: kind=play
+- hosts: web
+  become: true
+  tasks:
+    - command: whoami

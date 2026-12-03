@@ -1,0 +1,8 @@
+# aapconv-test: kind=play
+- hosts: all
+  become: yes
+  gather_facts: "{{ gather }}"
+  tasks:
+    - debug: msg=x
+      no_log: 1
+      ignore_errors: true

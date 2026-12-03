@@ -1,0 +1,44 @@
+# aapconv settings. Copy to ./aapconv.yml (picked up automatically) or pass --config.
+work_dir: aapconv-work
+workers: 4
+branch_prefix: "aap216/"
+
+# Optional rules (off by default): R4 = with_items -> loop with flatten(levels=1)
+optional_rules: []
+
+# R2, include without 'static': "import" converts to import_tasks (2.9 auto-static rule, listed for
+# the owner to test); "review" leaves it unchanged as T2.
+r2_implicit_static: import
+
+# Re-running after the source branch moved: false = refuse if aap216/<branch> differs;
+# true = add a new commit on top of aap216/<branch> (never a force-update).
+update_existing_branches: false
+
+identity_name: aapconv
+identity_email: aapconv@noreply.local
+
+# Optional version pins written into collections/requirements.yml (match the target EE).
+collection_versions: {}
+
+routing:
+  # Pin the table: `aapconv routing snapshot --out routing-snapshot.json` inside the 2.16 EE, then set
+  # snapshot: routing-snapshot.json. Unset = use the installed ansible-core (or ansible_core_path).
+  snapshot: null
+  ansible_core_path: null
+  collections_paths: []
+
+ee:
+  mode: "off"          # off | local (toolchain next to aapconv) | container (run inside the EE image)
+  image: null          # e.g. registry.example.com/ee-216:latest
+  engine: podman
+  galaxy_install: true
+  lint_profile: production
+  timeout: 900
+
+aap:
+  url: null            # https://aap.example.com  (GET requests only)
+  token_env: AAPCONV_AAP_TOKEN
+  verify_tls: true
+  ca_bundle: null
+  target_ee: null      # name of the 2.16 execution environment templates will use
+  templates_file: null # offline alternative: JSON export of job_templates / projects / execution_environments

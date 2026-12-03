@@ -1,0 +1,4 @@
+# aapconv-test: kind=tasks
+- name: No tags anywhere, nothing to restore
+  debug: msg=hi
+- meta: flush_handlers

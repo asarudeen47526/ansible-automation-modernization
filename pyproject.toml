@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aapconv"
+version = "2.0.0"
+description = "Rule-based Ansible 2.9 -> ansible-core 2.16 converter with static proof of every change"
+requires-python = ">=3.11"
+dependencies = [
+  "ruamel.yaml>=0.18",
+  "PyYAML>=6.0",
+  "typer>=0.12",
+  "pydantic>=2.6",
+  "rich>=13",
+  "jinja2>=3.1",
+  "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+web = ["fastapi>=0.110", "uvicorn>=0.29", "python-multipart>=0.0.9", "cryptography>=42"]
+# The 2.16 toolchain for 'ee.mode: local' load checks and for building routing snapshots.
+# ansible-core 2.16 supports Python 3.10-3.12 only.
+ansible = ["ansible-core>=2.16,<2.17", "ansible-lint>=24.2"]
+dev = ["pytest>=8", "mypy>=1.10", "ruff>=0.5", "types-PyYAML"]
+
+[project.scripts]
+aapconv = "aapconv.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+aapconv = ["certify/templates/*", "web/static/*", "rules/catalogue.yml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests"]
+extend-exclude = ["tests/fixtures"]
+
+[tool.ruff.lint.isort]
+known-local-folder = ["conftest", "test_rules"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "RUF"]
+ignore = ["S603", "S607", "S101", "RUF001", "RUF002", "RUF003", "UP007", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B"]
+"src/aapconv/web/scm.py" = ["S", "BLE", "B", "UP", "E501", "RUF"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+packages = ["aapconv"]
+
+[[tool.mypy.overrides]]
+module = ["aapconv.web.scm"]
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+module = ["ruamel.*"]
+ignore_missing_imports = true

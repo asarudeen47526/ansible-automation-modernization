@@ -1,0 +1,11 @@
+# aapconv-test: kind=play custom=service
+- hosts: all
+  collections:
+    - my.collection
+  tasks:
+    - name: Resolved through the collections keyword
+      debug: msg=hi
+- hosts: web
+  tasks:
+    - name: Repository module with a builtin name
+      service: name=x state=started

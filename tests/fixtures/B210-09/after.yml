@@ -1,0 +1,7 @@
+# aapconv-test: kind=tasks
+- name: Upper-case lookup
+  debug:
+    msg: "{{ lookup('file', '/etc/hosts') }}"
+- name: Query
+  debug:
+    msg: "{{ query('env', 'HOME') }}"

@@ -1,0 +1,11 @@
+# aapconv-test: kind=play
+- hosts: web
+  become: yes
+  become_user: root
+  roles:
+    - role: web
+      become_user: apache
+  tasks:
+    - name: Task level
+      command: whoami
+      become: true

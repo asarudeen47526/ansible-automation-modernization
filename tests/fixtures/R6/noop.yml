@@ -1,0 +1,7 @@
+# aapconv-test: kind=tasks custom=cmdb_update
+- name: Builtin
+  yum: name=httpd
+- name: Redirected to a collection
+  firewalld: port=80/tcp state=enabled
+- name: Repository-local module (INFO only)
+  cmdb_update: ci=web01

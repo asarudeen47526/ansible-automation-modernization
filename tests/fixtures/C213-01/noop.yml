@@ -1,0 +1,5 @@
+# aapconv-test: kind=tasks
+- debug:
+    msg: "{{ [1] + [2] }}"
+- debug:
+    msg: "{{ version }}-1"

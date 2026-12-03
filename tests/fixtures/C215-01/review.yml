@@ -1,0 +1,7 @@
+# aapconv-test: kind=tasks handlers=web
+- include_role:
+    name: web
+  vars: {port: 80}
+- include_role:
+    name: web
+  vars: {port: 81}

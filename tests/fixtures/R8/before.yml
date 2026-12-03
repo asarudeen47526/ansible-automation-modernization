@@ -1,0 +1,11 @@
+# aapconv-test: kind=play
+- hosts: web
+  sudo: yes
+  sudo_user: root
+  roles:
+    - role: web
+      sudo_user: apache
+  tasks:
+    - name: Task level
+      command: whoami
+      sudo: true

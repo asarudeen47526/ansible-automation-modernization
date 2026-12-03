@@ -1,0 +1,4 @@
+# Settings used inside the container image (AAPCONV_CONFIG). A ./aapconv.yml in the working directory wins.
+work_dir: /data/aapconv-work
+routing:
+  snapshot: /app/config/routing-snapshot.json

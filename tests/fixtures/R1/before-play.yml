@@ -1,0 +1,8 @@
+# aapconv-test: kind=play
+- import_playbook: base.yml
+- hosts: all
+  pre_tasks:
+    - ping:
+  handlers:
+    - name: restart web
+      service: name=httpd state=restarted

@@ -1,0 +1,13 @@
+# aapconv-test: kind=tasks
+- name: Whole template
+  debug: msg=a
+  when: "{{ do_it }}"
+- name: Embedded in assert
+  assert:
+    that:
+      - '"ok" in {{ result.stdout }}'
+- name: List of conditions
+  command: /bin/true
+  register: out
+  failed_when:
+    - "{{ out.rc }} > 1"

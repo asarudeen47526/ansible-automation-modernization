@@ -1,0 +1,5 @@
+# aapconv-test: kind=tasks
+- cron:
+    name: x
+    job: /bin/x
+    reboot: "{{ at_boot }}"

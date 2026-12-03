@@ -1,0 +1,6 @@
+# aapconv-test: kind=play
+- hosts: all
+  vars:
+    http_port: 80
+  tasks:
+    - debug: msg=hi

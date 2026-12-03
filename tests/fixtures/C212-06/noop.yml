@@ -1,0 +1,13 @@
+# aapconv-test: kind=play
+- hosts: all
+  vars:
+    enabled: true
+  tasks:
+    - debug: msg=a
+      when: enabled
+    - debug: msg=b
+      when: ansible_check_mode
+    - command: /bin/true
+      register: r
+    - debug: msg=c
+      when: r

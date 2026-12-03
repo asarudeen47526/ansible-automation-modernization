@@ -1,0 +1,3 @@
+# aapconv-test: kind=tasks
+- debug:
+    msg: "{{ text | from_yaml }}"

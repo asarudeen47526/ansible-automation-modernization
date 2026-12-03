@@ -1,0 +1,4 @@
+# aapconv-test: kind=tasks
+- command: make
+  args:
+    chdir: /src

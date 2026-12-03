@@ -1,0 +1,7 @@
+# aapconv-test: kind=tasks
+- name: Boolean conditions
+  debug: msg=ok
+  when:
+    - ansible_os_family == "RedHat"
+    - enable_feature | bool
+    - result is succeeded

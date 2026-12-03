@@ -1,0 +1,2 @@
+# aapconv-test: kind=tasks
+- pip: name=requests executable=pip3

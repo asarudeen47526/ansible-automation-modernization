@@ -1,0 +1,6 @@
+# aapconv-test: kind=tasks
+- include_tasks: a.yml
+- import_tasks: b.yml
+- name: include_role is not touched
+  include_role:
+    name: web

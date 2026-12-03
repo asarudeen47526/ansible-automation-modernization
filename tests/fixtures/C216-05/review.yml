@@ -1,0 +1,4 @@
+# aapconv-test: kind=tasks
+- copy: src="a b.conf" dest=/etc/a.conf
+  args:
+    mode: "0644"

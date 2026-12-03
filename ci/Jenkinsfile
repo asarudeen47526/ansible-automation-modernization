@@ -1,0 +1,11 @@
+// Gate a repository on aapconv: convert the checked-out workspace as a directory (no git writes),
+// fail the build if any file needs review, and archive the ledger, certificate and patch.
+pipeline {
+  agent { docker { image 'aapconv:2.0.0' } }
+  stages {
+    stage('aapconv') {
+      steps { sh 'aapconv dir . --out aapconv-output --fail-on review' }
+    }
+  }
+  post { always { archiveArtifacts artifacts: 'aapconv-output/**', allowEmptyArchive: true } }
+}

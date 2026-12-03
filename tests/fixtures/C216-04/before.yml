@@ -1,0 +1,9 @@
+# aapconv-test: kind=tasks
+- name: Dict action
+  action:
+    module: copy
+    src: a
+    dest: /tmp/a
+- name: Only module
+  local_action:
+    module: ping

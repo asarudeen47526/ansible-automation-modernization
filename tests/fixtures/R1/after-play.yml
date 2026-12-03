@@ -1,0 +1,8 @@
+# aapconv-test: kind=play
+- ansible.builtin.import_playbook: base.yml
+- hosts: all
+  pre_tasks:
+    - ansible.builtin.ping:
+  handlers:
+    - name: restart web
+      ansible.builtin.service: name=httpd state=restarted

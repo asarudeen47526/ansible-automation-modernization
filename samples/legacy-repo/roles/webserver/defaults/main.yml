@@ -1,0 +1,2 @@
+extra_packages: [mod_ssl, curl]
+refresh_cache: no

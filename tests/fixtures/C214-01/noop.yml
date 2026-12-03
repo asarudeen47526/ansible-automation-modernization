@@ -1,0 +1,7 @@
+# aapconv-test: kind=tasks
+- name: Already bare
+  debug: msg=a
+  when: do_it | bool
+- name: Not a conditional
+  debug:
+    msg: "{{ do_it }}"

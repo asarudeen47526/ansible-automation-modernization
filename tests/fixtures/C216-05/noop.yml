@@ -1,0 +1,5 @@
+# aapconv-test: kind=tasks
+- copy: src=a.conf dest=/etc/a.conf
+- command: make install
+  args:
+    chdir: /src

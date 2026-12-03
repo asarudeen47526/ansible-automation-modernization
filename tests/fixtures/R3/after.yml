@@ -1,0 +1,15 @@
+# aapconv-test: kind=tasks
+- name: Args form
+  command: /usr/bin/make install
+  args:
+    chdir: /src
+
+- name: Only warn in args
+  shell: rpm -qa | grep httpd
+
+- name: Free form
+  shell: curl -s http://localhost creates=/tmp/x
+
+- name: Module dict
+  ansible.builtin.command:
+    cmd: /bin/true
