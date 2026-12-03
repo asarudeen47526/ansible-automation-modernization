@@ -31,7 +31,7 @@ aapconv = "aapconv.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-aapconv = ["certify/templates/*", "web/static/*", "rules/catalogue.yml"]
+aapconv = ["certify/templates/*", "web/static/*", "rules/catalogue.yml", "rules/examples.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -145,8 +145,15 @@ ruff check src tests && ruff format --check src tests
 mypy --strict src/aapconv
 ```
 Each rule's fixtures live in `tests/fixtures/<rule_id>/{before,after,noop,review}.<ext>` (`.yml`, or `.py` / `.cfg` / `.sh` / `.ini` for non-YAML kinds), and the first line of each fixture is an `# aapconv-test:` header. To add a rule, put it in `rules/`, register it in `rules/order.py` and add its fixtures. The tests require them.
+After changing fixtures, rebuild the UI examples with `python -m aapconv.rules.examples tests/fixtures` (a test fails if `rules/examples.json` is out of date).
 
 The EE and AAP sit behind wrappers (`verify/runner.py` `CommandRunner`, `verify/aap.py` `AapClient`). The tests use fakes, so they need neither.
 
 ## 8. Web UI
 The 1.x UI is kept. It runs the same engine on an uploaded ZIP or an SCM branch and produces a converted ZIP, `migration.patch`, a certificate (`report.html`), the ledger (`findings.csv`) and `results.json`. Set up SCM connectors in **Settings**. Tokens are encrypted, are never returned by the API, and reach git only through a private askpass helper.
+
+The sidebar has four pages:
+- **Workspace**: start jobs and browse their results.
+- **Rules & examples**: every rule in run order with its tier, the `rules.yml` entries it implements, and its playbook examples (before → after, review, no change). The examples are the test fixtures, served from `/api/rules`.
+- **Architecture**: the pipeline (source → scan → convert → verify → certify → output), the rule order and the guarantees.
+- **Settings**: SCM connectors and conversion settings.

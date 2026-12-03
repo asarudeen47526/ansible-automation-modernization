@@ -139,6 +139,35 @@ def health() -> dict[str, Any]:
     return {"version": __version__, "target": TARGET, "engine_ready": engine_ready(), "load_checks": tools_ready()}
 
 
+@app.get("/api/rules")
+def list_rules() -> dict[str, Any]:
+    """Every rule in run order, the rules.yml catalogue it implements, and tested examples."""
+    from ..rules.catalogue import PLATFORM, load_catalogue
+    from ..rules.examples import load_examples
+    from ..rules.order import ORDER
+
+    examples = load_examples()
+    rules = [
+        {
+            "position": i,
+            "id": cls.id,
+            "title": cls.title,
+            "tier": cls.tier.value,
+            "source": cls.source,
+            "file_kinds": sorted(k.value for k in cls.applies_to),
+            "covers": list(cls.covers),
+            "optional": cls.optional,
+            "examples": examples.get(cls.id, []),
+        }
+        for i, cls in enumerate(ORDER, 1)
+    ]
+    return {
+        "rules": rules,
+        "catalogue": [e.model_dump() for e in load_catalogue().rules],
+        "platform": PLATFORM,
+    }
+
+
 @app.get("/api/settings")
 def get_settings() -> dict[str, Any]:
     return {

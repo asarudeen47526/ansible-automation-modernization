@@ -48,3 +48,38 @@ def test_platform_checklist_lists_collections() -> None:
     items = platform_checklist(["community.general"])
     assert any(i.startswith("[COL-06] community.general") for i in items)
     assert len([i for i in items if not i.startswith("[COL-06]")]) == len(PLATFORM) - 1
+
+
+def test_packaged_examples_match_fixtures() -> None:
+    from aapconv.rules.examples import build_examples, render
+
+    packaged = ROOT / "src" / "aapconv" / "rules" / "examples.json"
+    assert packaged.read_text(encoding="utf-8") == render(build_examples(FIXTURES)), (
+        "rebuild with: python -m aapconv.rules.examples tests/fixtures"
+    )
+
+
+def test_every_rule_has_examples() -> None:
+    from aapconv.rules.examples import load_examples
+
+    examples = load_examples()
+    missing = [cls.id for cls in ORDER if not examples.get(cls.id)]
+    assert not missing, f"rules without UI examples: {missing}"
+    for items in examples.values():
+        for x in items:
+            assert (x["after"] is None) == (x["outcome"] != "fix")
+
+
+def test_web_rules_api() -> None:
+    import pytest
+
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+
+    from aapconv.web import server
+
+    d = TestClient(server.app).get("/api/rules").json()
+    assert [r["id"] for r in d["rules"]] == [cls.id for cls in ORDER]
+    assert len(d["catalogue"]) == len(load_catalogue().rules)
+    r1 = next(r for r in d["rules"] if r["id"] == "R1")
+    assert any(x["outcome"] == "fix" and "ansible.builtin.yum" in x["after"] for x in r1["examples"])

@@ -79,7 +79,45 @@
   .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
   .hidden{display:none!important}
-  @media (max-width:1050px){.grid,.sgrid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}}
+  /* sidebar layout */
+  .shell{display:grid;grid-template-columns:210px minmax(0,1fr);gap:22px;max-width:1320px;margin:0 auto;padding:24px 28px 48px}
+  .side{position:sticky;top:16px;align-self:start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px}
+  .side button{display:flex;width:100%;gap:10px;align-items:center;border:0;background:none;padding:10px 12px;border-radius:9px;font:600 14px "Segoe UI",Arial,sans-serif;color:var(--ink);cursor:pointer;text-align:left}
+  .side button:hover{background:#f6f2fb} .side button.on{background:#f3e8ff;color:var(--purple-d)}
+  .side .ic{width:18px;text-align:center;flex:none} .side .grp{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.06em;padding:12px 12px 4px}
+  /* rules */
+  .rgrid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+  .rlist{max-height:calc(100vh - 260px);min-height:300px;overflow:auto;margin-top:10px;padding-right:2px}
+  .ritem{padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;cursor:pointer;background:#fff}
+  .ritem:hover{border-color:#cdb3ea} .ritem.sel{border-color:var(--purple);box-shadow:0 0 0 3px #f0e2ff}
+  .ritem .t{font-size:13px;font-weight:600;margin-top:2px} .ritem .m{font-size:11px;color:var(--muted);margin-top:3px}
+  .rid{font:700 12px Consolas,Menlo,monospace;color:var(--purple-d)}
+  .t-T1{background:var(--ok-bg);color:var(--ok)} .t-T2{background:var(--warn-bg);color:var(--warn)} .t-T3{background:var(--err-bg);color:var(--err)} .t-INFO{background:#eceef3;color:#3d4250}
+  .meta{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:13px;margin:12px 0} .meta dt{color:var(--muted)} .meta dd{margin:0}
+  .cat{border:1px solid var(--line);border-left:3px solid var(--purple);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.5}
+  .cat .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px} .cat p{margin:3px 0} .cat b{color:var(--muted);font-weight:600}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+  .tabs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 12px;font:600 12px "Segoe UI",Arial,sans-serif;cursor:pointer}
+  .tabs button.on{background:#f3e8ff;border-color:#d9b8f5;color:var(--purple-d)}
+  .sbs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .code{background:#16161c;color:#e7e7ee;border-radius:10px;font:12px/1.55 Consolas,Menlo,monospace;overflow:auto;margin:0}
+  .code .cap{font:700 11px "Segoe UI",Arial,sans-serif;letter-spacing:.05em;color:#a9a9b8;padding:8px 12px;border-bottom:1px solid #2a2a33}
+  .code pre{margin:0;padding:10px 0}
+  .code .ln{display:block;padding:0 12px;white-space:pre;min-height:1.55em} .code .ln.add{background:#123d24;color:#9ff0bd} .code .ln.del{background:#4a1a1d;color:#ffb3b3}
+  .outcome{font-size:13px;padding:8px 12px;border-radius:8px;margin-bottom:10px}
+  /* architecture */
+  .arch svg{width:100%;height:auto;display:block}
+  .arch .box{fill:#fff;stroke:#d9b8f5;stroke-width:1.5} .arch .boxp{fill:#faf5ff;stroke:var(--purple);stroke-width:1.5}
+  .arch .lbl{font:700 14px "Segoe UI",Arial,sans-serif;fill:var(--ink)} .arch .sm{font:12px "Segoe UI",Arial,sans-serif;fill:var(--muted)}
+  .arch .num{font:700 11px "Segoe UI",Arial,sans-serif;fill:var(--purple-d)} .arch .arr{stroke:#9a7cc0;stroke-width:1.6;fill:none}
+  .arch .side-in{fill:#f6f6f9;stroke:#cfcfd8;stroke-dasharray:4 3}
+  .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:14px}
+  .acard{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;font-size:13px;line-height:1.55}
+  .acard h4{margin:0 0 6px;font-size:14px} .acard h4 span{color:var(--purple-d);margin-right:6px}
+  .acard ul{margin:6px 0 0;padding-left:18px} .acard code{font-size:11px}
+  ol.order{font-size:13px;line-height:1.7;padding-left:20px;margin:6px 0}
+  @media (max-width:1050px){.grid,.sgrid,.rgrid,.sbs{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .wrap{padding:0 16px} h1{font-size:24px} .shell{grid-template-columns:minmax(0,1fr);padding:16px}.side{position:static;display:flex;overflow-x:auto;gap:4px}.side .grp{display:none}.side button{width:auto;white-space:nowrap}.rlist{max-height:50vh}}
 </style>
 </head>
 <body>
@@ -87,11 +125,20 @@
   <div><div class="brand"><b>accenture</b> &nbsp;·&nbsp; AUTOMATION ACCELERATOR</div>
     <h1>Ansible Automation Modernization</h1>
     <p class="sub">Convert legacy Ansible playbook repositories to current, supported automation standards at scale.</p></div>
-  <nav><button id="navWork" class="on" onclick="show('work')">Workspace</button><button id="navSet" onclick="show('settings')">⚙ Settings</button></nav>
 </div></header>
 
-<main class="wrap">
-<div id="viewWork" class="grid">
+<div class="shell">
+<aside class="side" aria-label="Sections">
+  <div class="grp">MODERNIZE</div>
+  <button id="nav_work" class="on" onclick="show('work')"><span class="ic">▤</span>Workspace</button>
+  <div class="grp">LEARN</div>
+  <button id="nav_rules" onclick="show('rules')"><span class="ic">§</span>Rules &amp; examples</button>
+  <button id="nav_arch" onclick="show('arch')"><span class="ic">◇</span>Architecture</button>
+  <div class="grp">ADMIN</div>
+  <button id="nav_settings" onclick="show('settings')"><span class="ic">⚙</span>Settings</button>
+</aside>
+<main>
+<div id="view_work" class="grid">
   <section>
     <div class="card">
       <h2>New modernization job</h2>
@@ -126,7 +173,106 @@
   <section class="card" id="detail"><div class="empty">Choose a repository to start, or select a previous job.</div></section>
 </div>
 
-<div id="viewSettings" class="hidden">
+<div id="view_rules" class="hidden">
+  <div class="card" style="margin-bottom:16px">
+    <h2>Conversion rules</h2>
+    <p class="hint" style="margin:0;font-size:13px">Every change comes from one of these rules, applied in the order shown. Each rule implements one or more
+      <code>rules.yml</code> catalogue entries. The examples are the tool's own test cases: <b>before → after</b> is checked byte for byte,
+      <b>review</b> cases must stay unchanged and be flagged, <b>no change</b> cases must stay unchanged with no finding.</p>
+    <div class="kpis" id="ruleKpis"></div>
+    <div class="hint">Tiers: <span class="pill t-T1">T1</span> changed automatically · <span class="pill t-T2">T2</span> needs review, file left unchanged ·
+      <span class="pill t-T3">T3</span> manual work, file left unchanged · <span class="pill t-INFO">INFO</span> note in the report only</div>
+  </div>
+  <div class="rgrid">
+    <section class="card">
+      <input class="t" id="rq" placeholder="Search id, title, module, catalogue text…" oninput="drawRules()">
+      <div class="two" style="margin-top:8px">
+        <select id="rtier" onchange="drawRules()"><option value="">All tiers</option><option>T1</option><option>T2</option><option>T3</option><option>INFO</option></select>
+        <select id="rkind" onchange="drawRules()"><option value="">All rules</option><option value="fix">With automatic fixes</option><option value="report">Report only</option></select>
+      </div>
+      <div class="rlist" id="ruleList"></div>
+    </section>
+    <section class="card" id="ruleDetail"><div class="empty">Loading rules…</div></section>
+  </div>
+</div>
+
+<div id="view_arch" class="hidden arch">
+  <div class="card">
+    <h2>How the tool works</h2>
+    <p class="hint" style="margin:0 0 12px;font-size:13px">A deterministic pipeline that runs per repository and branch. No AI and no guessing: every change comes from a named rule,
+      and anything that cannot be changed with certainty is left as it is and flagged for review. Nothing is ever run against managed hosts or AAP.</p>
+    <svg viewBox="0 0 1100 305" role="img" aria-label="Pipeline: Source, Scan, Convert, Verify, Certify, Output">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a7cc0"/></marker></defs>
+      <text x="10" y="30" class="sm">Per repository + branch · static only · source branch never modified</text>
+      <g id="archBoxes"></g>
+      <rect x="378" y="232" width="344" height="60" rx="10" class="side-in"/>
+      <text x="550" y="257" text-anchor="middle" class="lbl">ansible-core 2.16 routing snapshot</text>
+      <text x="550" y="277" text-anchor="middle" class="sm">the only source of module names, FQCNs and redirects</text>
+      <path d="M458 232 V184" class="arr" marker-end="url(#ah)"/><path d="M642 232 V184" class="arr" marker-end="url(#ah)"/>
+      <rect x="746" y="232" width="344" height="60" rx="10" class="side-in"/>
+      <text x="918" y="257" text-anchor="middle" class="lbl">rules.yml catalogue · 72 entries</text>
+      <text x="918" y="277" text-anchor="middle" class="sm">each change and finding is counted against its id</text>
+      <path d="M826 232 V184" class="arr" marker-end="url(#ah)"/>
+    </svg>
+  </div>
+
+  <div class="agrid">
+    <div class="acard"><h4><span>1</span>Source</h4>A ZIP upload, a Bitbucket/GitHub branch pulled through a saved connector, or a local git mirror (CLI). Read-only towards the SCM:
+      files are read from the commit without a checkout.<ul><li><code>web/jobs.py</code>, <code>web/scm.py</code></li><li><code>git/remote.py</code>, <code>git/repo.py</code>, <code>scan/sources.py</code></li></ul></div>
+    <div class="acard"><h4><span>2</span>Scan</h4>Lists every file, reads each blob once and classifies it by content: play, tasks, handlers, vars, inventory (YAML/INI),
+      ansible.cfg, Python plugin, CI script, EE file. Builds <b>RepoFacts</b>: where each variable is defined and with which type.
+      <ul><li><code>scan/scanner.py</code>, <code>scan/classify.py</code></li><li><code>rules/facts.py</code></li></ul></div>
+    <div class="acard"><h4><span>3</span>Convert</h4>Runs the rules in their fixed order on one round-trip YAML tree per file. Each fix is an exact text patch, so comments,
+      quotes and layout stay as they were. If a rule is unsure, it records a T2/T3 finding and the file is left unchanged (REVIEW).
+      <ul><li><code>engine/convert.py</code>, <code>engine/branch.py</code></li><li><code>rules/*.py</code>, <code>rules/order.py</code>, <code>yamlio/edit.py</code></li></ul></div>
+    <div class="acard"><h4><span>4</span>Verify</h4>Proves each converted file without running it:
+      <ul><li><b>Equivalence</b>: the rules' normalise(original) must equal the converted file, compared as data</li>
+      <li><b>Loads under 2.16</b>: syntax-check, list-tasks, ansible-lint (optional local toolchain / EE)</li>
+      <li><b>Modules &amp; arguments</b> resolve in the routing table</li><li><b>Template readiness</b> via the AAP API, GET only</li></ul></div>
+    <div class="acard"><h4><span>5</span>Certify</h4>One certificate per repository and branch: CERTIFIED, INCOMPLETE (a check was not run) or REVIEW. Lists every change with
+      its rule, the open findings, owner test items, advisories, the platform checklist and the rules.yml catalogue hits.
+      <ul><li><code>certify/</code> (JSON + HTML)</li><li><code>findings.csv</code> ledger, <code>migration.patch</code></li></ul></div>
+    <div class="acard"><h4><span>6</span>Output</h4>CLI: a commit on a new branch <code>aap216/&lt;source-branch&gt;</code> (no PRs, merges or force-pushes) and JSON metrics per LOB,
+      repository and branch. Web: a converted repository ZIP, the certificate, the patch and the ledger.
+      <ul><li><code>engine/pipeline.py</code>, <code>report/</code></li></ul></div>
+  </div>
+
+  <div class="sgrid" style="margin-top:14px">
+    <div class="card"><h2>Rule order</h2>
+      <p class="hint" style="margin:0;font-size:13px">The order is fixed because later rules see the output of earlier ones. Changing it changes output.</p>
+      <ol class="order">
+        <li>Report-only rules on Python plugins, ansible.cfg, CI scripts, EE files and inventories</li>
+        <li><b>R6</b> sees module names before R1 qualifies them</li>
+        <li><b>R2</b> rewrites <code>include</code> first, so later rules see <code>include_tasks</code>/<code>import_tasks</code></li>
+        <li>Conditionals: <b>C216-09</b> removes empty <code>when</code> → <b>C214-01</b> removes <code>{{ }}</code> → <b>C212-06</b> appends <code>| bool</code></li>
+        <li>Jinja fixes, then key-level fixes (R3, C216-03, R8, R9, C212-09, C212-01, C215-03, C211-09)</li>
+        <li><b>R4</b> (optional, with_items → loop), then <b>R1</b> qualifies module names (FQCN)</li>
+        <li>After R1: <b>C216-05</b> and <b>C216-04</b> rebuild module arguments with the FQCN</li>
+        <li>Read-only rules last: R5 (collections), COL-03, flags and F1 (forward checks to 2.19/2.20)</li>
+      </ol>
+      <a class="hint" onclick="show('rules')">See every rule with examples →</a>
+    </div>
+    <div class="card"><h2>Guarantees</h2>
+      <ul class="items" style="font-size:13px">
+        <li><b>Static only</b>: playbooks, templates, ad hoc commands and check-mode jobs are never run against hosts or AAP</li>
+        <li><b>Source untouched</b>: output goes to a new branch <code>aap216/&lt;branch&gt;</code>; no pull requests, merges or force-pushes</li>
+        <li><b>AAP API is read-only</b>: GET requests only</li>
+        <li><b>No secrets</b> in code, logs or reports; tokens come from environment variables, a vault or the encrypted connector store; no_log values are masked</li>
+        <li><b>Rule-based only</b>: no AI/LLM calls or heuristics in the conversion path</li>
+        <li><b>Certain or untouched</b>: if a change cannot be made with certainty, the file is marked REVIEW and not changed</li>
+      </ul>
+      <h3>Result for each file</h3>
+      <ul class="items" style="font-size:13px">
+        <li><span class="pill s-converted">Converted</span> only T1 changes, all proven by verification</li>
+        <li><span class="pill s-review">Needs review</span> a T2/T3 finding; the file is left exactly as it was</li>
+        <li><span class="pill s-unchanged">Unchanged</span> nothing to change</li>
+        <li><span class="pill s-failed">Failed</span> the file could not be processed</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div id="view_settings" class="hidden">
   <div class="sgrid">
     <section class="card">
       <div class="row" style="justify-content:space-between"><h2 style="margin:0">SCM connectors</h2>
@@ -170,6 +316,7 @@
   </div>
 </div>
 </main>
+</div>
 <footer>Every change comes from a named rule and is proven equivalent by static verification. Nothing is run against hosts. Have the owner test before switching job templates.</footer>
 
 <aside class="drawer" id="drawer"><div class="dh"><div><div id="dtitle" style="font-weight:700"></div><div id="dsub" style="font-size:12px;color:var(--muted)"></div></div>
@@ -195,11 +342,118 @@ async function api(path, opts={}){
 }
 const note = (el, cls, msg) => { $(el).innerHTML = msg ? `<div class="note ${cls}">${esc(msg)}</div>` : ""; };
 
+const VIEWS = ["work","rules","arch","settings"];
 function show(v){
-  $("#viewWork").classList.toggle("hidden", v!=="work"); $("#viewSettings").classList.toggle("hidden", v!=="settings");
-  $("#navWork").classList.toggle("on", v==="work"); $("#navSet").classList.toggle("on", v==="settings");
-  if(v==="settings") loadSettings(); else loadConnectors();
+  VIEWS.forEach(x => { $("#view_"+x).classList.toggle("hidden", x!==v); $("#nav_"+x).classList.toggle("on", x===v); });
+  try{ history.replaceState(null, "", v==="work" ? location.pathname : "#"+v); }catch(e){}
+  window.scrollTo(0,0);
+  if(v==="settings") loadSettings(); else if(v==="work") loadConnectors(); else if(v==="rules") loadRules();
 }
+
+/* ---------------- rules & examples ---------------- */
+let RULES=null, CAT={}, PLATFORM={}, ruleSel=null, exSel=0;
+const OUT = {fix:"Before → after", review:"Review", noop:"No change"};
+async function loadRules(){
+  if(RULES){ drawRules(); return; }
+  try{
+    const d = await api("/api/rules");
+    RULES = d.rules; PLATFORM = d.platform; d.catalogue.forEach(e => CAT[e.id]=e);
+    const fixes = RULES.filter(r=>r.examples.some(x=>x.outcome==="fix")).length;
+    const byRule = new Set(RULES.flatMap(r=>r.covers)).size, exs = RULES.reduce((n,r)=>n+r.examples.length,0);
+    $("#ruleKpis").innerHTML = [["Rules",RULES.length],["With auto-fixes",fixes],["rules.yml entries",d.catalogue.length],
+      ["Covered by rules",byRule],["Platform checklist",Object.keys(PLATFORM).filter(k=>!RULES.some(r=>r.covers.includes(k))).length],["Tested examples",exs]]
+      .map(([l,v])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");
+    ruleSel = (RULES.find(r=>r.id==="R1")||RULES[0]).id; drawRules();
+  }catch(e){ $("#ruleDetail").innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
+}
+function ruleText(r){ return [r.id,r.title,r.source,...r.covers,...r.covers.map(c=>{const e=CAT[c]; return e?`${e.change} ${e.detect} ${e.fix||""}`:"";}),
+  ...r.examples.map(x=>x.before)].join(" ").toLowerCase(); }
+function drawRules(){
+  if(!RULES) return;
+  const q=$("#rq").value.toLowerCase().trim(), tier=$("#rtier").value, kind=$("#rkind").value;
+  const list = RULES.filter(r => (!tier||r.tier===tier) && (!q||ruleText(r).includes(q)) &&
+    (!kind || (kind==="fix") === r.examples.some(x=>x.outcome==="fix")));
+  const plat = !tier && !kind && (!q || "platform checklist".includes(q) || Object.keys(PLATFORM).some(k=>k.toLowerCase().includes(q)));
+  $("#ruleList").innerHTML = list.map(r=>{
+    const n = o => r.examples.filter(x=>x.outcome===o).length;
+    return `<div class="ritem ${r.id===ruleSel?"sel":""}" onclick="pickRule('${r.id}')">
+      <div class="row" style="justify-content:space-between"><span class="rid">${esc(r.id)}${r.optional?" · optional":""}</span><span class="pill t-${r.tier}">${r.tier}</span></div>
+      <div class="t">${esc(r.title)}</div><div class="m">#${r.position} · ${n("fix")} fix · ${n("review")} review · ${n("noop")} no change</div></div>`;
+  }).join("") + (plat ? `<div class="ritem ${ruleSel==="__platform"?"sel":""}" onclick="pickRule('__platform')">
+      <div class="row" style="justify-content:space-between"><span class="rid">PLATFORM</span><span class="pill t-INFO">INFO</span></div>
+      <div class="t">Platform checklist</div><div class="m">Catalogue entries decided outside the repository</div></div>` : "")
+    || `<div class="empty" style="padding:24px">No rules match.</div>`;
+  drawRule();
+}
+function pickRule(id){ ruleSel=id; exSel=0; drawRules(); if(innerWidth<1050) $("#ruleDetail").scrollIntoView({behavior:"smooth"}); }
+function catHtml(id){
+  const e=CAT[id]; if(!e) return `<div class="cat"><code>${esc(id)}</code></div>`;
+  return `<div class="cat"><div class="h"><code>${esc(e.id)}</code><span class="pill t-${e.tier}">${esc(e.action.replace("_"," "))}</span>
+    <span class="hint" style="margin:0">ansible ${esc(e.version)} · ${esc(e.scope)}</span></div>
+    <p>${esc(e.change)}</p><p><b>Detect:</b> ${esc(e.detect)}</p>${e.fix?`<p><b>Fix:</b> ${esc(e.fix)}</p>`:""}
+    <p class="hint" style="margin:2px 0 0">${esc(e.source)}</p></div>`;
+}
+function drawRule(){
+  const box=$("#ruleDetail");
+  if(ruleSel==="__platform"){
+    const ids=Object.keys(PLATFORM).filter(k=>!RULES.some(r=>r.covers.includes(k))).sort();
+    box.innerHTML = `<div style="font-size:20px;font-weight:700">Platform checklist</div>
+      <p class="hint" style="font-size:13px">These catalogue entries cannot be decided from repository files (target hosts, the EE image, collection changelogs)
+      or need no change. They are printed on every certificate for the platform team.</p>
+      ${ids.map(id=>`<div style="margin-top:10px"><div class="note warn" style="margin:0 0 -4px">${esc(PLATFORM[id])}</div>${catHtml(id)}</div>`).join("")}`;
+    return;
+  }
+  const r=RULES.find(x=>x.id===ruleSel); if(!r){ box.innerHTML=`<div class="empty">Select a rule.</div>`; return; }
+  const ex=r.examples[exSel]||r.examples[0];
+  let h = `<div class="row" style="justify-content:space-between;align-items:flex-start"><div><span class="rid" style="font-size:14px">${esc(r.id)}</span>
+      <div style="font-size:20px;font-weight:700">${esc(r.title)}</div></div><span class="pill t-${r.tier}">${r.tier}</span></div>
+    <dl class="meta"><dt>Runs</dt><dd>#${r.position} of ${RULES.length}${r.optional?" · optional, off by default (enable in Settings)":""}</dd>
+      <dt>Applies to</dt><dd>${r.file_kinds.map(k=>`<code>${esc(k)}</code>`).join(" ")}</dd><dt>Source</dt><dd>${esc(r.source)}</dd></dl>`;
+  h += `<h3>rules.yml entries implemented (${r.covers.length})</h3>${r.covers.map(catHtml).join("") || `<p class="hint">Internal rule (not in rules.yml).</p>`}`;
+  h += `<h3>Playbook examples (${r.examples.length})</h3>`;
+  if(r.examples.length){
+    h += `<div class="tabs">${r.examples.map((x,i)=>`<button class="${x===ex?"on":""}" onclick="exSel=${i};drawRule()">${OUT[x.outcome]}${x.name?" · "+esc(x.name):""}</button>`).join("")}</div>`;
+    h += exampleHtml(ex);
+  } else h += `<p class="hint">No examples.</p>`;
+  box.innerHTML = h;
+}
+function exampleHtml(x){
+  const kind = x.file_kind ? ` · file type <code>${esc(x.file_kind)}</code>` : "";
+  if(x.outcome==="review") return `<div class="outcome note warn">The rule cannot change this with certainty: the file is <b>left unchanged</b> and marked REVIEW with a finding${kind}.</div>${codeBox("Input · left unchanged", x.before)}`;
+  if(x.outcome==="noop") return `<div class="outcome note ok">Already correct, or out of the rule's scope: <b>no change and no finding</b>${kind}.</div>${codeBox("Input · no change", x.before)}`;
+  const [a,b] = lineDiff(x.before.split("\n"), x.after.split("\n"));
+  return `<div class="outcome note ok">Converted automatically and proven equivalent; changed lines are highlighted${kind}.</div>
+    <div class="sbs">${codeBox("Before · Ansible 2.9", null, a)}${codeBox("After · ansible-core 2.16", null, b)}</div>`;
+}
+function codeBox(cap, text, lines){
+  lines = lines || text.split("\n").map(t=>[t,""]);
+  if(lines.length && lines[lines.length-1][0]==="") lines = lines.slice(0,-1);
+  return `<div class="code"><div class="cap">${esc(cap)}</div><pre>${lines.map(([t,c])=>`<span class="ln ${c}">${esc(t)}</span>`).join("")}</pre></div>`;
+}
+function lineDiff(a, b){
+  // longest common subsequence over lines; marks removed lines on the left and added lines on the right
+  const n=a.length, m=b.length, L=Array.from({length:n+1},()=>new Int32Array(m+1));
+  for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--) L[i][j] = a[i]===b[j] ? L[i+1][j+1]+1 : Math.max(L[i+1][j], L[i][j+1]);
+  const left=[], right=[]; let i=0, j=0;
+  while(i<n || j<m){
+    if(i<n && j<m && a[i]===b[j]){ left.push([a[i],""]); right.push([b[j],""]); i++; j++; }
+    else if(j<m && (i>=n || L[i][j+1]>=L[i+1][j])){ right.push([b[j],"add"]); j++; }
+    else { left.push([a[i],"del"]); i++; }
+  }
+  return [left, right];
+}
+
+/* ---------------- architecture diagram ---------------- */
+(function(){
+  const S=[["Source","ZIP upload","Bitbucket / GitHub","git mirror (read-only)"],["Scan","classify by content","de-duplicate by blob","RepoFacts: var types"],
+    ["Convert","60 rules, fixed order","byte-exact text patches","unsure → REVIEW"],["Verify","equivalence as data","2.16 load checks","modules · templates"],
+    ["Certify","certificate HTML/JSON","ledger CSV · patch","platform checklist"],["Output","branch aap216/<src>","converted .zip","LOB metrics JSON"]];
+  $("#archBoxes").innerHTML = S.map(([t,...l],i)=>{ const x=10+i*184, p=i===2||i===3;
+    return `<rect x="${x}" y="64" width="160" height="120" rx="12" class="${p?"boxp":"box"}"/>
+      <text x="${x+14}" y="88" class="num">${i+1}</text><text x="${x+80}" y="98" text-anchor="middle" class="lbl">${t}</text>
+      ${l.map((s,k)=>`<text x="${x+80}" y="${126+k*20}" text-anchor="middle" class="sm">${esc(s)}</text>`).join("")}
+      ${i<5?`<path d="M${x+162} 124 H${x+182}" class="arr" marker-end="url(#ah)"/>`:""}`; }).join("");
+})();
 
 /* ---------------- source selection ---------------- */
 document.querySelectorAll('input[name="src"]').forEach(r => r.onchange = () => {
@@ -390,6 +644,7 @@ async function testConn(id){
 async function delConn(id){ if(!confirm("Delete this connector? Its saved token will be removed.")) return; await api(`/api/connectors/${id}`,{method:"DELETE"}); loadConnectors(); }
 
 loadConnectors(); loadJobs();
+{ const v = location.hash.slice(1); if(VIEWS.includes(v) && v!=="work") show(v); }
 </script>
 </body>
 </html>

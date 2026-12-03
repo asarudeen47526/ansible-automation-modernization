@@ -1,0 +1,1258 @@
+{
+ "B210-01": [
+  {
+   "after": null,
+   "before": "- hosts: all\n  gather_facts: maybe\n  tasks:\n    - debug: msg=x\n      ignore_errors: sometimes\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- hosts: all\n  become: yes\n  gather_facts: \"{{ gather }}\"\n  tasks:\n    - debug: msg=x\n      no_log: 1\n      ignore_errors: true\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "B210-03": [
+  {
+   "after": null,
+   "before": "ansible-galaxy login --github-token \"$TOKEN\"\n",
+   "file_kind": "script",
+   "lang": "shell",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "ansible-galaxy collection install -r collections/requirements.yml\n",
+   "file_kind": "script",
+   "lang": "shell",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "B210-05": [
+  {
+   "after": null,
+   "before": "- copy: src=a dest=/b\n- file:\n    path: /tmp/d\n    state: directory\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- copy: src=a dest=/b mode=0644\n- file:\n    path: /tmp/x\n    state: absent\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "B210-06": [
+  {
+   "after": null,
+   "before": "- yum: name=httpd disable_gpg_check=yes\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- debug: msg=x\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "B210-07": [
+  {
+   "after": null,
+   "before": "from ansible.module_utils.basic import AnsibleModule\n\n\ndef main():\n    module = AnsibleModule(argument_spec=dict(path=dict(type=\"path\")), add_file_common_args=True)\n    module.exit_json(changed=False, backup=module.params.get(\"backup\"))\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "from ansible.module_utils.basic import AnsibleModule\n\n\ndef main():\n    module = AnsibleModule(argument_spec={\"path\": {\"type\": \"path\"}, \"backup\": {\"type\": \"bool\"}},\n                           add_file_common_args=True)\n    module.exit_json(changed=False, backup=module.params.get(\"backup\"))\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "B210-08": [
+  {
+   "after": null,
+   "before": "import requests\n\nfrom ansible.module_utils.basic import AnsibleModule\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "import json\n\nfrom ansible.module_utils.basic import AnsibleModule\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "B210-09": [
+  {
+   "after": "- name: Upper-case lookup\n  debug:\n    msg: \"{{ lookup('file', '/etc/hosts') }}\"\n- name: Query\n  debug:\n    msg: \"{{ query('env', 'HOME') }}\"\n",
+   "before": "- name: Upper-case lookup\n  debug:\n    msg: \"{{ lookup('File', '/etc/hosts') }}\"\n- name: Query\n  debug:\n    msg: \"{{ query('Env', 'HOME') }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"{{ lookup('Frobnicate', 'x') }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"{{ lookup('file', '/etc/hosts') }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "B210-11": [
+  {
+   "after": null,
+   "before": "from ansible.plugins.action import ActionBase\nfrom ansible.module_utils.common.file import FILE_COMMON_ARGUMENTS\n\n\nclass ActionModule(ActionBase):\n    KEYS = FILE_COMMON_ARGUMENTS\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "from ansible.plugins.action import ActionBase\n\n\nclass ActionModule(ActionBase):\n    pass\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "B210-12": [
+  {
+   "after": null,
+   "before": "from ansible.plugins.action import ActionBase\n\n\nclass ActionModule(ActionBase):\n    def run(self, tmp=None, task_vars=None):\n        return self._execute_module(module_name=\"copy\", task_vars=task_vars)\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "from ansible.plugins.action import ActionBase\n\n\nclass ActionModule(ActionBase):\n    def run(self, tmp=None, task_vars=None):\n        return self._execute_module(module_name=\"ansible.builtin.copy\", task_vars=task_vars)\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C211-01": [
+  {
+   "after": null,
+   "before": "[defaults]\njinja2_native = True\n",
+   "file_kind": "config",
+   "lang": "ini",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "[defaults]\ninventory = hosts\n",
+   "file_kind": "config",
+   "lang": "ini",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C211-02": [
+  {
+   "after": null,
+   "before": "from ansible.module_utils import basic\n\nTYPES = basic._CHECK_ARGUMENT_TYPES_DISPATCHER\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "from ansible.module_utils.common.parameters import DEFAULT_TYPE_VALIDATORS\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C211-03": [
+  {
+   "after": null,
+   "before": "def check(module, spec):\n    module._check_required_arguments(spec)\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "from ansible.module_utils.common.validation import check_required_arguments\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C211-04": [
+  {
+   "after": null,
+   "before": "from ansible.module_utils.common.parameters import list_no_log_values\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "from ansible.module_utils.common.parameters import DEFAULT_TYPE_VALIDATORS\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C211-05": [
+  {
+   "after": null,
+   "before": "version: 3\ndependencies:\n  python: requirements.txt\n",
+   "file_kind": "ee",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "version: 3\nimages:\n  base_image:\n    name: registry.example.com/ee-minimal:latest\n",
+   "file_kind": "ee",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C211-06": [
+  {
+   "after": null,
+   "before": "[defaults]\nforks = many\nhash_behaviour = deep\n",
+   "file_kind": "config",
+   "lang": "ini",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "[defaults]\nforks = 10\nhash_behaviour = merge\n",
+   "file_kind": "config",
+   "lang": "ini",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C211-08": [
+  {
+   "after": null,
+   "before": "- apt_key:\n    file: /tmp/key.asc\n    url: https://example.com/key.asc\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- apt_key: url=https://example.com/key.asc\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C211-09": [
+  {
+   "after": "- name: Tagged task\n  debug: msg=hi\n  tags: [web]\n- meta: flush_handlers\n  tags:\n    - always\n",
+   "before": "- name: Tagged task\n  debug: msg=hi\n  tags: [web]\n- meta: flush_handlers\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- name: Tagged task\n  debug: msg=hi\n  tags: [web]\n- meta: flush_handlers\n  tags: [web]\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- name: No tags anywhere, nothing to restore\n  debug: msg=hi\n- meta: flush_handlers\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C211-10": [
+  {
+   "after": null,
+   "before": "- debug: msg=x\n  when: ansible_virtualization_type == \"xen\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- debug: msg=x\n  when: ansible_os_family == \"RedHat\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C211-12": [
+  {
+   "after": null,
+   "before": "[defaults]\nfact_caching = jsonfile\nfact_caching_connection = /tmp/cache\n\n[inventory]\ncache = True\n",
+   "file_kind": "config",
+   "lang": "ini",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "[defaults]\nfact_caching = jsonfile\nfact_caching_connection = /tmp/facts\n\n[inventory]\ncache = True\ncache_plugin = jsonfile\ncache_connection = /tmp/inventory\n",
+   "file_kind": "config",
+   "lang": "ini",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C211-13": [
+  {
+   "after": null,
+   "before": "from ansible.plugins.callback import CallbackBase\n\n\nclass CallbackModule(CallbackBase):\n    def v2_playbook_on_task_start(self, task, is_conditional):\n        pass\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "class FilterModule:\n    def filters(self):\n        return {}\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C212-01": [
+  {
+   "after": "- name: Long job\n  command: /bin/sleep 100\n  async: 600\n  poll: 0\n  vars:\n    ansible_async_dir: /var/tmp/.ansible_async\n- name: Other environment kept\n  command: /bin/sleep 100\n  async: 600\n  environment:\n    LANG: C\n  vars:\n    ansible_async_dir: /var/tmp/async\n",
+   "before": "- name: Long job\n  command: /bin/sleep 100\n  async: 600\n  poll: 0\n  environment:\n    ANSIBLE_ASYNC_DIR: /var/tmp/.ansible_async\n- name: Other environment kept\n  command: /bin/sleep 100\n  async: 600\n  environment:\n    ANSIBLE_ASYNC_DIR: /var/tmp/async\n    LANG: C\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- command: /bin/sleep 100\n  async: 600\n  environment: \"{{ {'ANSIBLE_ASYNC_DIR': async_dir} }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- command: /bin/sleep 100\n  async: 600\n  vars:\n    ansible_async_dir: /var/tmp/async\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C212-06": [
+  {
+   "after": "- hosts: all\n  vars:\n    teardown: \"false\"\n    enabled: true\n  tasks:\n    - name: String boolean\n      debug: msg=a\n      when: teardown | bool\n    - name: Negated\n      debug: msg=b\n      when: not teardown | bool\n    - name: Real boolean\n      debug: msg=c\n      when: enabled\n",
+   "before": "- hosts: all\n  vars:\n    teardown: \"false\"\n    enabled: true\n  tasks:\n    - name: String boolean\n      debug: msg=a\n      when: teardown\n    - name: Negated\n      debug: msg=b\n      when: not teardown\n    - name: Real boolean\n      debug: msg=c\n      when: enabled\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- hosts: all\n  tasks:\n    - name: Type not defined in the repository\n      debug: msg=a\n      when: extra_flag\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- hosts: all\n  vars:\n    enabled: true\n  tasks:\n    - debug: msg=a\n      when: enabled\n    - debug: msg=b\n      when: ansible_check_mode\n    - command: /bin/true\n      register: r\n    - debug: msg=c\n      when: r\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C212-07": [
+  {
+   "after": null,
+   "before": "class ActionModule:\n    def run(self):\n        return self._remote_checksum(\"/x\", all_vars={})\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "class ActionModule:\n    def run(self):\n        return self._execute_remote_stat(\"/x\", all_vars={}, follow=False)\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C212-08": [
+  {
+   "after": null,
+   "before": "- cron: job=/bin/backup minute=5\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- cron: name=backup job=/bin/backup minute=5\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C212-09": [
+  {
+   "after": "- name: Dict form\n  cron:\n    name: reboot job\n    job: /usr/local/bin/startup\n    special_time: reboot\n- name: k=v form\n  cron: name=nightly job=/bin/x\n",
+   "before": "- name: Dict form\n  cron:\n    name: reboot job\n    job: /usr/local/bin/startup\n    reboot: yes\n- name: k=v form\n  cron: name=nightly job=/bin/x reboot=no\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- cron:\n    name: x\n    job: /bin/x\n    reboot: \"{{ at_boot }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- cron:\n    name: reboot job\n    job: /usr/local/bin/startup\n    special_time: reboot\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C212-10": [
+  {
+   "after": null,
+   "before": "- hostname: name=web01\n  register: h\n- debug: msg=x\n  when: h.before == \"UNKNOWN\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- hostname: name=web01\n  register: h\n- debug: msg=x\n  when: h.changed\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C212-11": [
+  {
+   "after": null,
+   "before": "- pip: name=requests\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- pip: name=requests executable=pip3\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C212-13": [
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"{{ a | union(b) }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"{{ a | union(b, case_sensitive=False) }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C212-14": [
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"{{ pw | password_hash('bcrypt') }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"{{ pw | password_hash('bcrypt', ident='2b') }}\"\n- debug:\n    msg: \"{{ pw | password_hash('sha512') }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C213-01": [
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"[1] + {{ [2] }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"{{ [1] + [2] }}\"\n- debug:\n    msg: \"{{ version }}-1\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C213-02": [
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"{{ '%r' | format(maybe_undefined) }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"{{ '%s' | format(x) }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C213-03": [
+  {
+   "after": "- debug:\n    msg: \"value={{ item if item is not none }}\"\n",
+   "before": "- debug:\n    msg: \"value={{ finalize(item) }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"{{ finalize(a ~ b) }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"{{ item }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C213-05": [
+  {
+   "after": null,
+   "before": "from ansible.module_utils.urls import fetch_url\n\n\ndef run(module):\n    resp, info = fetch_url(module, \"https://example.com\")\n    if resp is None:\n        module.fail_json(msg=\"failed\")\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "from ansible.module_utils.urls import fetch_url\n\n\ndef run(module):\n    resp, info = fetch_url(module, \"https://example.com\")\n    if info[\"status\"] >= 400:\n        module.fail_json(msg=\"failed\")\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C214-01": [
+  {
+   "after": "- name: Whole template\n  debug: msg=a\n  when: \"do_it\"\n- name: Embedded in assert\n  assert:\n    that:\n      - '\"ok\" in result.stdout'\n- name: List of conditions\n  command: /bin/true\n  register: out\n  failed_when:\n    - \"out.rc > 1\"\n",
+   "before": "- name: Whole template\n  debug: msg=a\n  when: \"{{ do_it }}\"\n- name: Embedded in assert\n  assert:\n    that:\n      - '\"ok\" in {{ result.stdout }}'\n- name: List of conditions\n  command: /bin/true\n  register: out\n  failed_when:\n    - \"{{ out.rc }} > 1\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- name: Filter inside braces\n  debug: msg=a\n  when: \"{{ x | bool }}\"\n- name: Template inside quotes\n  debug: msg=b\n  when: x == '{{ y }}'\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- name: Already bare\n  debug: msg=a\n  when: do_it | bool\n- name: Not a conditional\n  debug:\n    msg: \"{{ do_it }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C214-02": [
+  {
+   "after": null,
+   "before": "- hosts: all\n  vars:\n    app:\n      url: \"{{ base_url }}/app\"\n  tasks:\n    - debug: msg=x\n      when: app is defined\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- hosts: all\n  vars:\n    app:\n      url: \"{{ base_url }}/app\"\n  tasks:\n    - debug: msg=x\n      when: other is defined\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C215-01": [
+  {
+   "after": null,
+   "before": "- include_role:\n    name: web\n  vars: {port: 80}\n- include_role:\n    name: web\n  vars: {port: 81}\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- include_role:\n    name: web\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C215-02": [
+  {
+   "after": null,
+   "before": "if ansible-galaxy search mycoll; then echo found; fi\n",
+   "file_kind": "script",
+   "lang": "shell",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "ansible-galaxy collection install -r collections/requirements.yml\n",
+   "file_kind": "script",
+   "lang": "shell",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C215-03": [
+  {
+   "after": "- hosts: all\n  vars:\n    http_port: 80\n    max_clients: 200\n  tasks:\n    - debug: msg=hi\n",
+   "before": "- hosts: all\n  vars:\n    - http_port: 80\n    - max_clients: 200\n  tasks:\n    - debug: msg=hi\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- hosts: all\n  vars:\n    - http_port: 80\n    - http_port: 8080\n  tasks:\n    - debug: msg=hi\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- hosts: all\n  vars:\n    http_port: 80\n  tasks:\n    - debug: msg=hi\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C216-02": [
+  {
+   "after": null,
+   "before": "[web]\nweb01 http-port=80\n\n[web:vars]\n1st_setting=x\n",
+   "file_kind": "inventory-ini",
+   "lang": "ini",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "\"bad-name\": 1\ngood_name: 2\n",
+   "file_kind": "vars",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "[web]\nweb01 http_port=80\n\n[web:vars]\nproxy=http://proxy:3128\n",
+   "file_kind": "inventory-ini",
+   "lang": "ini",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C216-03": [
+  {
+   "after": "- name: Empty mapping\n  command: /bin/true\n- name: Null\n  command: /bin/false\n- name: Kept\n  command: make\n  args:\n    chdir: /src\n",
+   "before": "- name: Empty mapping\n  command: /bin/true\n  args: {}\n- name: Null\n  command: /bin/false\n  args:\n- name: Kept\n  command: make\n  args:\n    chdir: /src\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- args: {}\n  command: /bin/true\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- command: make\n  args:\n    chdir: /src\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C216-04": [
+  {
+   "after": "- name: Dict action\n  args:\n    src: a\n    dest: /tmp/a\n  action: copy\n- name: Only module\n  local_action: ping\n",
+   "before": "- name: Dict action\n  action:\n    module: copy\n    src: a\n    dest: /tmp/a\n- name: Only module\n  local_action:\n    module: ping\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- action:\n    module: copy\n    src: a\n  args:\n    dest: /tmp/a\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- action: copy src=a dest=/tmp/a\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C216-05": [
+  {
+   "after": "- name: Merge\n  copy:\n    src: a.conf\n    dest: /etc/a.conf\n    mode: \"0644\"\n",
+   "before": "- name: Merge\n  copy: src=a.conf dest=/etc/a.conf\n  args:\n    mode: \"0644\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- copy: src=\"a b.conf\" dest=/etc/a.conf\n  args:\n    mode: \"0644\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- copy: src=a.conf dest=/etc/a.conf\n- command: make install\n  args:\n    chdir: /src\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C216-06": [
+  {
+   "after": null,
+   "before": "- hosts: all\n  vars:\n    pkgs: [httpd]\n  tasks:\n    - debug: msg=x\n      when: pkgs | bool\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- hosts: all\n  vars:\n    flag: \"yes\"\n  tasks:\n    - debug: msg=x\n      when: flag | bool\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C216-07": [
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"{{ [1, 2] | from_yaml }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"{{ text | from_yaml }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C216-08": [
+  {
+   "after": null,
+   "before": "class ActionModule:\n    def run(self):\n        return self._templar._available_variables\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "class ActionModule:\n    def run(self):\n        return self._templar.available_variables\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C216-09": [
+  {
+   "after": "- name: Empty string condition\n  debug: msg=a\n- name: Null condition\n  debug: msg=b\n- name: Kept\n  debug: msg=c\n  when: x is defined\n",
+   "before": "- name: Empty string condition\n  debug: msg=a\n  when: \"\"\n- name: Null condition\n  debug: msg=b\n  when:\n- name: Kept\n  debug: msg=c\n  when: x is defined\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- name: Empty item in a list\n  debug: msg=a\n  when:\n    - x is defined\n    - \"\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- name: Has a condition\n  debug: msg=a\n  when: x is defined\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C216-10": [
+  {
+   "after": null,
+   "before": "class TestModule:\n    def tests(self):\n        return {\"even\": lambda x: x % 2 == 0}\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "class FilterModule:\n    def filters(self):\n        return {}\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C216-11": [
+  {
+   "after": null,
+   "before": "class Result:\n    pass\n\n\nclass FilterModule:\n    def filters(self):\n        return {\"wrap\": lambda x: Result()}\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "class MyFilterError(Exception):\n    pass\n\n\nclass FilterModule:\n    def filters(self):\n        return {}\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "C216-13": [
+  {
+   "after": null,
+   "before": "from ansible.template import Templar\n\n\ndef make(loader, shared):\n    return Templar(loader=loader, shared_loader_obj=shared)\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "from ansible.template import Templar\n\n\ndef make(loader):\n    return Templar(loader=loader)\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "COL-03": [
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"{{ data | json_query('a.b') }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- debug:\n    msg: \"{{ x | to_json }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "F1": [
+  {
+   "after": null,
+   "before": "- name: Template in a conditional\n  debug: msg=x\n  when: \"{{ needs_reboot }}\"\n- name: Possibly non-boolean\n  debug: msg=x\n  when: manage_firewall\n- name: Template inside a template\n  debug:\n    msg: \"{{ lookup('env', '{{ var_name }}') }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- name: Boolean conditions\n  debug: msg=ok\n  when:\n    - ansible_os_family == \"RedHat\"\n    - enable_feature | bool\n    - result is succeeded\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "R1": [
+  {
+   "after": "---\n- name: Install httpd   # keep this comment\n  ansible.builtin.yum: name=httpd state=present\n\n- name: Open port\n  ansible.posix.firewalld:\n    port: 8080/tcp\n    permanent: yes   # yes stays yes\n\n- name: Restart\n  ansible.builtin.service: name=httpd state=restarted\n\n- name: Local call\n  local_action: ansible.builtin.uri url=https://lb.example.local method=POST\n\n- name: Dict action\n  action:\n    module: ansible.builtin.copy\n    src: a\n    dest: /tmp/a\n\n- name: Already qualified\n  ansible.builtin.debug:\n    msg: \"hi\"\n\n- block:\n    - name: In a block\n      ansible.builtin.command: /bin/true\n  rescue:\n    - name: Rescue\n      'ansible.builtin.shell': echo failed\n",
+   "before": "---\n- name: Install httpd   # keep this comment\n  yum: name=httpd state=present\n\n- name: Open port\n  firewalld:\n    port: 8080/tcp\n    permanent: yes   # yes stays yes\n\n- name: Restart\n  service: name=httpd state=restarted\n\n- name: Local call\n  local_action: uri url=https://lb.example.local method=POST\n\n- name: Dict action\n  action:\n    module: copy\n    src: a\n    dest: /tmp/a\n\n- name: Already qualified\n  ansible.builtin.debug:\n    msg: \"hi\"\n\n- block:\n    - name: In a block\n      command: /bin/true\n  rescue:\n    - name: Rescue\n      'shell': echo failed\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": "- ansible.builtin.import_playbook: base.yml\n- hosts: all\n  pre_tasks:\n    - ansible.builtin.ping:\n  handlers:\n    - name: restart web\n      ansible.builtin.service: name=httpd state=restarted\n",
+   "before": "- import_playbook: base.yml\n- hosts: all\n  pre_tasks:\n    - ping:\n  handlers:\n    - name: restart web\n      service: name=httpd state=restarted\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "play",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- hosts: all\n  collections:\n    - my.collection\n  tasks:\n    - name: Resolved through the collections keyword\n      debug: msg=hi\n- hosts: web\n  tasks:\n    - name: Repository module with a builtin name\n      service: name=x state=started\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- name: Qualified already\n  ansible.builtin.yum:\n    name: httpd\n- name: Unknown modules are reported by R6, not renamed\n  frobnicate: a=b\n- name: include is converted by R2 first\n  include: other.yml\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "R2": [
+  {
+   "after": "- import_tasks: setup.yml\n\n- name: Dynamic by keyword\n  include_tasks: per_host.yml\n\n- name: Loop forces dynamic\n  include_tasks: item.yml\n  with_items:\n    - a\n    - b\n\n- name: Templated name forces dynamic\n  include_tasks: \"{{ ansible_os_family }}.yml\"\n\n- name: Implicitly static in 2.9\n  import_tasks: common.yml\n  tags: [common]\n",
+   "before": "- include: setup.yml\n  static: yes\n\n- name: Dynamic by keyword\n  include: per_host.yml\n  static: no\n\n- name: Loop forces dynamic\n  include: item.yml\n  with_items:\n    - a\n    - b\n\n- name: Templated name forces dynamic\n  include: \"{{ ansible_os_family }}.yml\"\n\n- name: Implicitly static in 2.9\n  include: common.yml\n  tags: [common]\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": "---\n# site playbook\n- import_playbook: webservers.yml\n- import_playbook: db.yml\n- hosts: all\n  tasks:\n    - import_tasks: tasks/common.yml\n",
+   "before": "---\n# site playbook\n- include: webservers.yml\n- import_playbook: db.yml\n- hosts: all\n  tasks:\n    - include: tasks/common.yml\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "play",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- include: foo.yml pkg=httpd\n- include: bar.yml\n  static: \"{{ use_static }}\"\n- include_role:\n    name: web\n  static: yes\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- include_tasks: a.yml\n- import_tasks: b.yml\n- name: include_role is not touched\n  include_role:\n    name: web\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "R3": [
+  {
+   "after": "- name: Args form\n  command: /usr/bin/make install\n  args:\n    chdir: /src\n\n- name: Only warn in args\n  shell: rpm -qa | grep httpd\n\n- name: Free form\n  shell: curl -s http://localhost creates=/tmp/x\n\n- name: Module dict\n  ansible.builtin.command:\n    cmd: /bin/true\n",
+   "before": "- name: Args form\n  command: /usr/bin/make install\n  args:\n    chdir: /src\n    warn: no\n\n- name: Only warn in args\n  shell: rpm -qa | grep httpd\n  args:\n    warn: false\n\n- name: Free form\n  shell: curl -s http://localhost warn=no creates=/tmp/x\n\n- name: Module dict\n  ansible.builtin.command:\n    cmd: /bin/true\n    warn: false\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- name: Unbalanced quote\n  shell: echo \"unterminated warn=no\n- name: Flow mapping on one line\n  command: /bin/true\n  args: {chdir: /tmp, warn: no}\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- name: No warn\n  command: /bin/true\n- name: warn= inside quotes is part of the command\n  shell: echo \"warn=no\"\n- name: Other modules are not touched\n  debug:\n    msg: hi\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "R4": [
+  {
+   "after": "- name: Template expression\n  yum:\n    name: \"{{ item }}\"\n  loop: \"{{ packages | flatten(levels=1) }}\"\n\n- name: Literal list\n  debug:\n    msg: \"{{ item }}\"\n  loop:\n    - one\n    - two\n\n- name: Expression with filters\n  debug: msg={{ item }}\n  loop: \"{{ (users | map(attribute='name') | list) | flatten(levels=1) }}\"\n",
+   "before": "- name: Template expression\n  yum:\n    name: \"{{ item }}\"\n  with_items: \"{{ packages }}\"\n\n- name: Literal list\n  debug:\n    msg: \"{{ item }}\"\n  with_items:\n    - one\n    - two\n\n- name: Expression with filters\n  debug: msg={{ item }}\n  with_items: \"{{ users | map(attribute='name') | list }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- name: Bare variable\n  yum: name={{ item }}\n  with_items: extra_packages\n- name: Nested list\n  debug: msg={{ item }}\n  with_items:\n    - [a, b]\n    - c\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- name: Already a loop\n  debug: msg={{ item }}\n  loop: \"{{ packages }}\"\n- name: Other lookups are left alone\n  debug: msg={{ item.key }}\n  with_dict: \"{{ users }}\"\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "R5": [
+  {
+   "after": "---\ncollections:\n  - name: community.general   # pinned by the platform team\n    version: \">=7.0.0\"\n  - name: ansible.posix\n  - name: community.mysql\n",
+   "before": "---\ncollections:\n  - name: community.general   # pinned by the platform team\n    version: \">=7.0.0\"\n",
+   "file_kind": "requirements",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "# old roles-only format\n- src: geerlingguy.java\n",
+   "file_kind": "requirements",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "collections:\n  - community.general\n",
+   "file_kind": "requirements",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "R6": [
+  {
+   "after": null,
+   "before": "- name: Removed from community.general (tombstone)\n  docker: name=app image=app:1\n- name: Removed from ansible-core (tombstone)\n  ec2: instance_type=t2.micro\n- name: Deprecated redirect\n  old_cloud: name=x\n- name: Not in the routing table\n  frobnicate: a=b\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- name: Builtin\n  yum: name=httpd\n- name: Redirected to a collection\n  firewalld: port=80/tcp state=enabled\n- name: Repository-local module (INFO only)\n  cmdb_update: ci=web01\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "R7": [
+  {
+   "after": null,
+   "before": "import urllib2\n\n\ndef main():\n    print \"this is Python 2\"\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "try:\n    from urllib2 import urlopen  # guarded: falls back on Python 3\nexcept ImportError:\n    from urllib.request import urlopen\n\nfrom ansible.module_utils.basic import AnsibleModule\n\n\ndef main():\n    module = AnsibleModule(argument_spec={})\n    module.exit_json(changed=False, ok=bool(urlopen))\n",
+   "file_kind": "plugin",
+   "lang": "python",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "R8": [
+  {
+   "after": "- hosts: web\n  become: yes\n  become_user: root\n  roles:\n    - role: web\n      become_user: apache\n  tasks:\n    - name: Task level\n      command: whoami\n      become: true\n",
+   "before": "- hosts: web\n  sudo: yes\n  sudo_user: root\n  roles:\n    - role: web\n      sudo_user: apache\n  tasks:\n    - name: Task level\n      command: whoami\n      sudo: true\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- hosts: web\n  sudo: yes\n  become: no\n  tasks:\n    - name: su needs become_method\n      command: whoami\n      su: yes\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- hosts: web\n  become: true\n  tasks:\n    - command: whoami\n",
+   "file_kind": "play",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ],
+ "R9": [
+  {
+   "after": "- name: Always run\n  command: /bin/check\n  check_mode: false\n- name: Last task, default value, no newline at end of file\n  command: /bin/other",
+   "before": "- name: Always run\n  command: /bin/check\n  always_run: yes\n- name: Last task, default value, no newline at end of file\n  command: /bin/other\n  always_run: no",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "fix"
+  },
+  {
+   "after": null,
+   "before": "- name: Templated\n  command: /bin/check\n  always_run: \"{{ run_always }}\"\n- name: Both set\n  command: /bin/check\n  always_run: yes\n  check_mode: yes\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "review"
+  },
+  {
+   "after": null,
+   "before": "- name: Already check_mode\n  command: /bin/check\n  check_mode: false\n",
+   "file_kind": "tasks",
+   "lang": "yaml",
+   "name": "",
+   "outcome": "noop"
+  }
+ ]
+}
