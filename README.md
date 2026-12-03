@@ -73,16 +73,26 @@ When a fix can't be made with certainty (quotes, filters or comments in the span
 ## 3. Install
 Python 3.11 or 3.12 (ansible-core 2.16 does not support 3.13+).
 
-**Windows → WSL** (in the Ubuntu terminal):
+**Linux / WSL** (in the Ubuntu terminal):
 ```bash
-sudo apt update && sudo apt install -y git rsync curl
-rsync -a --delete "/mnt/c/Users/<you>/OneDrive - Accenture/Documents/Proposals/AAP Migration/ansible-automation-modernization-v1.1.1/ansible-automation-modernization/" ~/aapconv/
-cd ~/aapconv
+sudo apt update && sudo apt install -y git curl
 curl -LsSf https://astral.sh/uv/install.sh | sh && source ~/.local/bin/env
-uv venv --python 3.12 .venv && source .venv/bin/activate
-uv pip install -e '.[web,ansible,dev]'
-aapconv doctor
+git clone https://github.com/asarudeen47526/ansible-automation-modernization.git aapconv
+cd aapconv
+./aapconvctl.sh install      # .venv + dependencies + aapconv doctor
+./aapconvctl.sh start        # web UI on http://127.0.0.1:8080
 ```
+`aapconvctl.sh` controls the web UI:
+
+| Command | What it does |
+|---|---|
+| `install` | Creates `.venv`, installs the dependencies and runs `aapconv doctor` |
+| `start` / `stop` / `restart` | Runs the server in the background and waits until `/api/health` answers |
+| `status` | Shows whether it is running and which version answers |
+| `logs` | Follows the log (`~/.aapconv/server.log`) |
+| `update` | Runs `git pull`, reinstalls if `pyproject.toml` or `requirements.txt` changed, then restarts |
+
+`stop` also stops a server started by hand (`nohup aapconv serve ...`). Set `AAPCONV_PORT`, `AAPCONV_HOST` or `AAPCONV_DATA_DIR` to change the port, address or data folder.
 **Docker:** `docker compose up -d --build` starts the web UI on `:8080`. The image includes a routing snapshot built at image build time.
 
 ## 4. Routing table (pin it)

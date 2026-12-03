@@ -78,8 +78,8 @@ cmd_start() {
 }
 
 cmd_stop() {
-  local pids; pids="$( { pid_of || true; strays; } | sort -u | tr '\n' ' ')"
-  if [[ -z "${pids// }" ]]; then rm -f "$PIDFILE"; say "Not running."; return 0; fi
+  local pids; pids="$( { pid_of || true; strays; } | sort -u | xargs)"
+  if [[ -z "$pids" ]]; then rm -f "$PIDFILE"; say "Not running."; return 0; fi
   kill $pids 2>/dev/null || true
   for _ in $(seq 1 10); do
     local alive=""; for p in $pids; do kill -0 "$p" 2>/dev/null && alive="$alive $p"; done
