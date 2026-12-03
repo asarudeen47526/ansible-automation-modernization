@@ -8,11 +8,12 @@ import re
 import shutil
 import tempfile
 import threading
-from pathlib import Path
+import zipfile
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel
 
 from .. import TARGET, __version__
@@ -322,6 +323,22 @@ def artifact(jid: str, name: str) -> FileResponse:
         raise HTTPException(404, "Artifact not available for this job")
     download = f"{job.name}-{name}" if name != "report.html" else None
     return FileResponse(path, media_type=ARTIFACTS[name], filename=download)
+
+
+@app.get("/api/jobs/{jid}/converted/{path:path}")
+def converted_file(jid: str, path: str) -> Response:
+    """One file of the converted repository (read from converted-repo.zip; convert mode only)."""
+    archive = _job(jid).workdir / "output" / "converted-repo.zip"
+    if not archive.exists():
+        raise HTTPException(404, "This job has no converted repository (assess mode).")
+    with zipfile.ZipFile(archive) as z:
+        if path not in z.namelist():  # exact member names only: no path tricks
+            raise HTTPException(404, "File not in the converted repository")
+        data = z.read(path)
+    name = PurePosixPath(path).name.replace('"', "")
+    return Response(
+        data, media_type="application/octet-stream", headers={"Content-Disposition": f'attachment; filename="{name}"'}
+    )
 
 
 @app.delete("/api/jobs/{jid}")

@@ -31,6 +31,7 @@ UI_STATUS = {
     FileStatus.ERROR: "failed",
 }
 SEVERITY = {Tier.T3: "error", Tier.T2: "warning", Tier.INFO: "info", Tier.T1: "info"}
+FULL_DIFF_MAX = 1 << 20  # larger files show only the 3-line-context diff
 
 Fetcher = Callable[[Path], tuple[Path, dict[str, Any]]]
 
@@ -151,6 +152,11 @@ def ui_rows(res: DirectoryResult) -> list[dict[str, Any]]:
             else ""
         )
         v = verdicts.get(r.path)
+        # The whole file as one hunk, for the side-by-side view (the patch keeps 3 lines of context).
+        full_diff = ""
+        if new is not None and new != old and len(old or "") + len(new) <= FULL_DIFF_MAX:
+            a, b = (old or "").splitlines(True), new.splitlines(True)
+            full_diff = "".join(difflib.unified_diff(a, b, f"a/{r.path}", f"b/{r.path}", n=max(len(a), len(b))))
         rows.append(
             {
                 "path": r.path,
@@ -171,6 +177,7 @@ def ui_rows(res: DirectoryResult) -> list[dict[str, Any]]:
                 "verdict": v.verdict.value if v else None,
                 "differences": [d.model_dump() for d in v.differences] if v else [],
                 "diff": diff,
+                "full_diff": full_diff,
             }
         )
     return rows

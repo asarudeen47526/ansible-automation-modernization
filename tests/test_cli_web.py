@@ -98,3 +98,15 @@ def test_web_upload_job(tmp_path: Path, config: Path, monkeypatch: pytest.Monkey
     assert any(f["status"] == "converted" for f in files)
     assert client.get(f"/api/jobs/{jid}/artifacts/migration.patch").status_code == 200
     assert client.get(f"/api/jobs/{jid}/artifacts/../../etc/passwd").status_code == 404
+
+    # side-by-side view: the whole file as one hunk; download of one converted file
+    conv = next(f for f in files if f["status"] == "converted")
+    assert conv["full_diff"].count("\n@@ ") == 1 and conv["full_diff"].count("@@") == 2
+    got = client.get(f"/api/jobs/{jid}/converted/{conv['path']}")
+    assert got.status_code == 200 and "attachment" in got.headers["content-disposition"]
+    body = conv["full_diff"].split("\n@@", 1)[1].split("\n", 1)[1].splitlines(True)
+    assert "".join(line[1:] for line in body if line[:1] in (" ", "+")) == got.content.decode()
+    with zipfile.ZipFile(io.BytesIO(client.get(f"/api/jobs/{jid}/artifacts/converted-repo.zip").content)) as z:
+        assert z.read(conv["path"]) == got.content
+    assert client.get(f"/api/jobs/{jid}/converted/../../etc/passwd").status_code == 404
+    assert client.get(f"/api/jobs/{jid}/converted/no/such/file.yml").status_code == 404

@@ -19,7 +19,7 @@
   nav button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer}
   nav button.on{background:#f3e8ff;border-color:#d9b8f5;color:var(--purple-d)}
   main.wrap{padding-top:24px;padding-bottom:48px}
-  .grid{display:grid;grid-template-columns:400px 1fr;gap:20px;align-items:start}
+  .grid{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:20px;align-items:start}
   .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
   .card h2{font-size:15px;margin:0 0 12px}
   .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
@@ -54,7 +54,7 @@
   .step.done .dot{background:var(--purple)} .step.cur .dot{background:linear-gradient(90deg,var(--purple) 50%,#e7e7ee 50%);background-size:200% 100%;animation:mv 1.2s linear infinite}
   .step.cur{color:var(--purple-d);font-weight:700} .step.done{color:var(--ink)}
   @keyframes mv{from{background-position:100% 0}to{background-position:0 0}}
-  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:14px 0}
+  .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:14px 0}
   .kpi{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff} .kpi .l{font-size:12px;color:var(--muted)} .kpi .v{font-size:24px;font-weight:700;margin-top:3px}
   .note{padding:10px 12px;border-radius:10px;font-size:13px;margin-top:10px}
   .note.warn{background:var(--warn-bg);border:1px solid #f3c98a;color:var(--warn)} .note.err{background:var(--err-bg);border:1px solid #f0c4c4;color:var(--err)}
@@ -65,7 +65,7 @@
   table{width:100%;border-collapse:collapse;font-size:13px} th{text-align:left;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:8px}
   td{padding:8px;border-bottom:1px solid #f0f0f4} tr.r{cursor:pointer} tr.r:hover td{background:#faf6ff}
   code{font-family:Consolas,Menlo,monospace;font-size:12px;background:#f2ecfa;color:#5a0099;padding:1px 5px;border-radius:4px}
-  .drawer{position:fixed;top:0;right:0;width:min(860px,96vw);height:100vh;background:#fff;border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.12);transform:translateX(105%);transition:.25s;display:flex;flex-direction:column;z-index:10}
+  .drawer{position:fixed;top:0;right:0;width:min(1280px,98vw);height:100vh;background:#fff;border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.12);transform:translateX(105%);transition:.25s;display:flex;flex-direction:column;z-index:10}
   .drawer.open{transform:none} .drawer .dh{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
   .drawer .db{padding:16px 20px;overflow:auto}
   ul.items{padding-left:18px;font-size:13px;line-height:1.75;margin:6px 0 14px} li.error{color:var(--err)} li.warning::marker{color:#d48a00} li.chg::marker{color:var(--ok)}
@@ -102,8 +102,13 @@
   .sbs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .code{background:#16161c;color:#e7e7ee;border-radius:10px;font:12px/1.55 Consolas,Menlo,monospace;overflow:auto;margin:0}
   .code .cap{font:700 11px "Segoe UI",Arial,sans-serif;letter-spacing:.05em;color:#a9a9b8;padding:8px 12px;border-bottom:1px solid #2a2a33}
-  .code pre{margin:0;padding:10px 0}
+  .code pre{margin:0;padding:10px 0;display:inline-block;min-width:100%}
   .code .ln{display:block;padding:0 12px;white-space:pre;min-height:1.55em} .code .ln.add{background:#123d24;color:#9ff0bd} .code .ln.del{background:#4a1a1d;color:#ffb3b3}
+  .code .ln.pad{background:repeating-linear-gradient(135deg,#1c1c23 0 6px,#22222b 6px 12px)}
+  .code .ln.gap{color:#a98bd6;background:#1f1a2b;cursor:pointer;font-style:italic} .code .ln.gap:hover{background:#2a2140}
+  .code .no{display:inline-block;width:3.4em;margin-right:12px;text-align:right;color:#6d6d7d;user-select:none}
+  .dlbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px;border:1px solid #d9b8f5;background:#faf5ff;border-radius:12px;margin-top:14px}
+  .dlbar .txt{flex:1;min-width:220px;font-size:13px;color:var(--muted)} .dlbar .txt b{color:var(--ink)}
   .outcome{font-size:13px;padding:8px 12px;border-radius:8px;margin-bottom:10px}
   /* architecture */
   .arch svg{width:100%;height:auto;display:block}
@@ -180,8 +185,8 @@
       <code>rules.yml</code> catalogue entries. The examples are the tool's own test cases: <b>before → after</b> is checked byte for byte,
       <b>review</b> cases must stay unchanged and be flagged, <b>no change</b> cases must stay unchanged with no finding.</p>
     <div class="kpis" id="ruleKpis"></div>
-    <div class="hint">Tiers: <span class="pill t-T1">T1</span> changed automatically · <span class="pill t-T2">T2</span> needs review, file left unchanged ·
-      <span class="pill t-T3">T3</span> manual work, file left unchanged · <span class="pill t-INFO">INFO</span> note in the report only</div>
+    <div class="hint">Tiers: <span class="pill t-T1">T1</span> changed automatically · <span class="pill t-T2">T2</span> needs review: left unchanged, file marked REVIEW ·
+      <span class="pill t-T3">T3</span> manual work: left unchanged, file marked REVIEW · <span class="pill t-INFO">INFO</span> note in the report only</div>
   </div>
   <div class="rgrid">
     <section class="card">
@@ -223,7 +228,7 @@
       ansible.cfg, Python plugin, CI script, EE file. Builds <b>RepoFacts</b>: where each variable is defined and with which type.
       <ul><li><code>scan/scanner.py</code>, <code>scan/classify.py</code></li><li><code>rules/facts.py</code></li></ul></div>
     <div class="acard"><h4><span>3</span>Convert</h4>Runs the rules in their fixed order on one round-trip YAML tree per file. Each fix is an exact text patch, so comments,
-      quotes and layout stay as they were. If a rule is unsure, it records a T2/T3 finding and the file is left unchanged (REVIEW).
+      quotes and layout stay as they were. If a rule is unsure, it does not touch that code: it records a T2/T3 finding and the file is marked REVIEW.
       <ul><li><code>engine/convert.py</code>, <code>engine/branch.py</code></li><li><code>rules/*.py</code>, <code>rules/order.py</code>, <code>yamlio/edit.py</code></li></ul></div>
     <div class="acard"><h4><span>4</span>Verify</h4>Proves each converted file without running it:
       <ul><li><b>Equivalence</b>: the rules' normalise(original) must equal the converted file, compared as data</li>
@@ -259,12 +264,12 @@
         <li><b>AAP API is read-only</b>: GET requests only</li>
         <li><b>No secrets</b> in code, logs or reports; tokens come from environment variables, a vault or the encrypted connector store; no_log values are masked</li>
         <li><b>Rule-based only</b>: no AI/LLM calls or heuristics in the conversion path</li>
-        <li><b>Certain or untouched</b>: if a change cannot be made with certainty, the file is marked REVIEW and not changed</li>
+        <li><b>Certain or untouched</b>: a change that cannot be made with certainty is not made; the file is marked REVIEW with a finding</li>
       </ul>
       <h3>Result for each file</h3>
       <ul class="items" style="font-size:13px">
         <li><span class="pill s-converted">Converted</span> only T1 changes, all proven by verification</li>
-        <li><span class="pill s-review">Needs review</span> a T2/T3 finding; the file is left exactly as it was</li>
+        <li><span class="pill s-review">Needs review</span> certain T1 changes are applied; the code behind each T2/T3 finding is left as it was for a person to fix</li>
         <li><span class="pill s-unchanged">Unchanged</span> nothing to change</li>
         <li><span class="pill s-failed">Failed</span> the file could not be processed</li>
       </ul>
@@ -332,7 +337,7 @@ const STEPS = ["Retrieving repository","Analyzing","Converting","Validating","Pr
 const PH = {bitbucket:"https://bitbucket.company.com/scm/proj/repo.git", github:"https://github.com/org/repo.git"};
 const HOSTING = {bitbucket:{bitbucket_server:"Data Center / Server (self-hosted)", bitbucket_cloud:"Cloud (bitbucket.org)"},
                  github:{github:"Cloud (github.com)", github_enterprise:"Enterprise Server (self-hosted)"}};
-let selected=null, poll=null, files=[], filter="all", chosen=null, connectors=[], settings=null;
+let selected=null, selectedJob=null, poll=null, files=[], filter="all", chosen=null, connectors=[], settings=null;
 
 async function api(path, opts={}){
   if(opts.json){ opts.method = opts.method || "POST"; opts.headers = {"Content-Type":"application/json"}; opts.body = JSON.stringify(opts.json); }
@@ -419,29 +424,72 @@ function drawRule(){
 }
 function exampleHtml(x){
   const kind = x.file_kind ? ` · file type <code>${esc(x.file_kind)}</code>` : "";
-  if(x.outcome==="review") return `<div class="outcome note warn">The rule cannot change this with certainty: the file is <b>left unchanged</b> and marked REVIEW with a finding${kind}.</div>${codeBox("Input · left unchanged", x.before)}`;
+  if(x.outcome==="review") return `<div class="outcome note warn">The rule cannot change this with certainty: this code is <b>left unchanged</b> and the file is marked REVIEW with a finding${kind}.</div>${codeBox("Input · left unchanged", x.before)}`;
   if(x.outcome==="noop") return `<div class="outcome note ok">Already correct, or out of the rule's scope: <b>no change and no finding</b>${kind}.</div>${codeBox("Input · no change", x.before)}`;
-  const [a,b] = lineDiff(x.before.split("\n"), x.after.split("\n"));
   return `<div class="outcome note ok">Converted automatically and proven equivalent; changed lines are highlighted${kind}.</div>
-    <div class="sbs">${codeBox("Before · Ansible 2.9", null, a)}${codeBox("After · ansible-core 2.16", null, b)}</div>`;
+    ${sbsHtml(lineOps(x.before.split("\n"), x.after.split("\n")), "Before · Ansible 2.9", "After · ansible-core 2.16")}`;
 }
 function codeBox(cap, text, lines){
   lines = lines || text.split("\n").map(t=>[t,""]);
   if(lines.length && lines[lines.length-1][0]==="") lines = lines.slice(0,-1);
   return `<div class="code"><div class="cap">${esc(cap)}</div><pre>${lines.map(([t,c])=>`<span class="ln ${c}">${esc(t)}</span>`).join("")}</pre></div>`;
 }
-function lineDiff(a, b){
-  // longest common subsequence over lines; marks removed lines on the left and added lines on the right
+/* ---------------- side-by-side diff (shared by Rules and the file drawer) ---------------- */
+// ops: [" ", text] unchanged · ["-", text] removed · ["+", text] added · ["@", oldStart, newStart] hunk start
+function lineOps(a, b){
+  // longest common subsequence over lines
   const n=a.length, m=b.length, L=Array.from({length:n+1},()=>new Int32Array(m+1));
   for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--) L[i][j] = a[i]===b[j] ? L[i+1][j+1]+1 : Math.max(L[i+1][j], L[i][j+1]);
-  const left=[], right=[]; let i=0, j=0;
+  const ops=[]; let i=0, j=0;
   while(i<n || j<m){
-    if(i<n && j<m && a[i]===b[j]){ left.push([a[i],""]); right.push([b[j],""]); i++; j++; }
-    else if(j<m && (i>=n || L[i][j+1]>=L[i+1][j])){ right.push([b[j],"add"]); j++; }
-    else { left.push([a[i],"del"]); i++; }
+    if(i<n && j<m && a[i]===b[j]){ ops.push([" ",a[i]]); i++; j++; }
+    else if(i<n && (j>=m || L[i+1][j]>=L[i][j+1])){ ops.push(["-",a[i]]); i++; }
+    else { ops.push(["+",b[j]]); j++; }
   }
-  return [left, right];
+  return ops;
 }
+function opsFromUnified(d){
+  const ops=[]; let body=false;
+  for(const l of d.split("\n")){
+    const h = l.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+    if(h){ ops.push(["@", +h[1], +h[2]]); body=true; continue; }
+    if(!body || l==="" || l.startsWith("\\")) continue;
+    ops.push([l[0], l.slice(1)]);
+  }
+  return ops;
+}
+function sbsHtml(ops, capL, capR, collapse=false, expandJs=""){
+  const L=[], R=[]; let lo=1, ro=1, dels=[], adds=[];
+  const flush=()=>{ for(let k=0;k<Math.max(dels.length,adds.length);k++){
+      L.push(k<dels.length?{no:lo++,t:dels[k],c:"del"}:{c:"pad"}); R.push(k<adds.length?{no:ro++,t:adds[k],c:"add"}:{c:"pad"}); }
+    dels=[]; adds=[]; };
+  for(const op of ops){
+    if(op[0]==="@"){ flush(); if(L.length){ L.push({c:"gap",t:"⋯"}); R.push({c:"gap",t:"⋯"}); } lo=op[1]||1; ro=op[2]||1; }
+    else if(op[0]==="-") dels.push(op[1]);
+    else if(op[0]==="+") adds.push(op[1]);
+    else { flush(); L.push({no:lo++,t:op[1],c:""}); R.push({no:ro++,t:op[1],c:""}); }
+  }
+  flush();
+  while(L.length && !L[L.length-1].c && !R[R.length-1].c && L[L.length-1].t==="" && R[R.length-1].t===""){ L.pop(); R.pop(); }
+  let rowsL=L, rowsR=R;
+  if(collapse && L.length>60){  // fold long unchanged stretches, keep 4 lines around each change
+    const ch=L.map((x,i)=>!!x.c || !!R[i].c), CTX=4;
+    const show=ch.map((_,i)=>ch.slice(Math.max(0,i-CTX),i+CTX+1).some(Boolean));
+    rowsL=[]; rowsR=[];
+    for(let i=0;i<L.length;){
+      if(show[i]){ rowsL.push(L[i]); rowsR.push(R[i]); i++; continue; }
+      let k=i; while(k<L.length && !show[k]) k++;
+      const g={c:"gap",t:`⋯ ${k-i} unchanged line${k-i>1?"s":""}${expandJs?" (click to show all)":""}`,js:expandJs};
+      rowsL.push(g); rowsR.push(g); i=k;
+    }
+  }
+  const pane=(cap,rows)=>`<div class="code" onscroll="syncX(this)"><div class="cap">${esc(cap)}</div><pre>${rows.map(x=>
+    x.c==="gap" ? `<span class="ln gap"${x.js?` onclick="${x.js}"`:""}>${esc(x.t)}</span>`
+    : x.c==="pad" ? `<span class="ln pad"> </span>`
+    : `<span class="ln ${x.c}"><span class="no">${x.no}</span>${esc(x.t)}</span>`).join("")}</pre></div>`;
+  return `<div class="sbs">${pane(capL,rowsL)}${pane(capR,rowsR)}</div>`;
+}
+function syncX(el){ const o=[...el.parentElement.children].find(c=>c!==el); if(o && o.scrollLeft!==el.scrollLeft) o.scrollLeft=el.scrollLeft; }
 
 /* ---------------- architecture diagram ---------------- */
 (function(){
@@ -520,8 +568,10 @@ async function refresh(){
   const j = await api(`/api/jobs/${selected}`);
   if(j.status==="completed"||j.status==="failed"){ clearInterval(poll); files = j.status==="completed" ? await api(`/api/jobs/${selected}/files`) : []; loadJobs(); }
   render(j);
+  if(pendingFile && files.length){ const p=pendingFile; pendingFile=null; openFile(encodeURIComponent(p)); }
 }
-function render(j){
+let pendingFile=null;
+function render(j){ selectedJob=j;
   const s=j.summary||{}, sc=s.status_counts||{}, done=j.status==="completed", src=j.source||{};
   const art=n=>`/api/jobs/${j.id}/artifacts/${n}`;
   const srcLine = src.type==="scm" ? `${SCM[src.scm]} · ${esc(src.repo_url)} · branch <b>${esc(src.branch)}</b>${src.commit?` @ <code>${esc(src.commit.slice(0,10))}</code>`:""}` : `ZIP upload · ${esc(src.filename||"")}`;
@@ -540,15 +590,19 @@ function render(j){
     h += `<div class="row" style="margin-top:12px;gap:8px">Certificate <span class="pill ${RESULT[s.result]||""}">${esc(s.result||"")}</span></div>`;
     (s.checks||[]).forEach(c=>{ h += `<div class="src">${esc(c.name)}: <b>${esc(c.status)}</b> · ${esc(c.summary)}</div>`; });
     if(s.result==="INCOMPLETE") h += `<div class="note warn"><b>Static equivalence passed, but some checks were not run.</b> Enable the 2.16 load checks in Settings (requires ansible-core 2.16 and ansible-lint on this server).</div>`;
+    h += j.mode==="convert"
+      ? `<div class="dlbar"><div class="txt"><b>Converted repository is ready.</b> The whole repository with every rule change applied
+          (${esc(sc.converted||0)} converted, ${esc(sc.review||0)} need review). In files that need review, the certain changes are applied and the flagged code is left as it was for you to fix.</div>
+          <a class="btn primary" href="${art('converted-repo.zip')}">⬇ Download converted repository (.zip)</a></div>`
+      : `<div class="note warn">Assessment mode reports findings only and produces no converted files. Start a new job in <b>Convert</b> mode to download the converted repository.</div>`;
     h += `<div class="row" style="margin-top:12px">
-      ${j.mode==="convert"?`<a class="btn ghost" href="${art('converted-repo.zip')}">⬇ Modernized repository</a>`:""}
       <a class="btn ghost" href="${art('report.html')}" target="_blank">Certificate</a>
       <a class="btn ghost" href="${art('migration.patch')}">⬇ Patch</a>
       <a class="btn ghost" href="${art('findings.csv')}">⬇ Ledger CSV</a></div>`;
     if((s.collections_required||[]).length) h += `<div style="font-size:13px;margin-top:12px"><b>Collections required in the target environment:</b> ${s.collections_required.map(c=>`<code>${esc(c)}</code>`).join(" ")}</div>`;
     h += `<div class="tools"><input class="t search" id="q" placeholder="Filter files…" oninput="drawTable()">
       <select id="flt" style="width:170px" onchange="filter=this.value;drawTable()">
-      ${["all","failed","review","converted","unchanged"].map(f=>`<option value="${f}" ${f===filter?"selected":""}>${f==="all"?"All statuses":LABEL[f]}</option>`).join("")}</select></div><div id="tbl"></div>`;
+      ${["all","failed","review","converted","unchanged"].map(f=>`<option value="${f}" ${f===filter?"selected":""}>${f==="all"?"All statuses":LABEL[f]}</option>`).join("")}</select></div><div id="tbl" style="overflow-x:auto"></div>`;
   }
   const q=$("#q")?.value; $("#detail").innerHTML=h; if(q&&$("#q")) $("#q").value=q; if(done) drawTable();
 }
@@ -561,16 +615,31 @@ function drawTable(){
       <td>${f.verdict?(f.verdict==="CERTIFIED"?"✔ yes":"✖ review"):"–"}</td></tr>`).join("")}</table>` : `<div class="empty" style="padding:24px">No files match.</div>`;
 }
 function diffHtml(d){ return d.split("\n").map(l=>{const c=l.startsWith("+")&&!l.startsWith("+++")?"add":l.startsWith("-")&&!l.startsWith("---")?"del":l.startsWith("@@")?"hunk":""; return `<span class="${c}">${esc(l)}</span>`;}).join("\n"); }
+let openPath=null, diffView="sbs", diffAll=false;
 function openFile(p){
   const f=files.find(x=>x.path===decodeURIComponent(p)); if(!f) return;
+  if(openPath!==f.path){ diffAll=false; openPath=f.path; }
+  try{ history.replaceState(null, "", `#job=${encodeURIComponent(selected)}&file=${encodeURIComponent(f.path)}`); }catch(e){}
+  const j=selectedJob;
   $("#dtitle").textContent=f.path; $("#dsub").innerHTML=`${esc(f.kind)} · <span class="pill s-${f.status}">${LABEL[f.status]}</span>`;
-  let b=`<h3>Automatic changes (${f.changes.length})</h3><ul class="items">${f.changes.map(c=>`<li class="chg">L${c.line} <code>${esc(c.rule)}</code> ${esc(c.message)}</li>`).join("")||"<li>None</li>"}</ul>`;
+  let b="";
+  const d = f.full_diff || f.diff;
+  if(d){
+    const dl = j && j.mode==="convert" ? `<a class="btn ghost" href="/api/jobs/${j.id}/converted/${f.path.split("/").map(encodeURIComponent).join("/")}">⬇ Download converted file</a>` : "";
+    b += `<div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="tabs" style="margin:0">
+        <button class="${diffView==="sbs"?"on":""}" onclick="diffView='sbs';openFile('${encodeURIComponent(f.path)}')">Side by side</button>
+        <button class="${diffView==="uni"?"on":""}" onclick="diffView='uni';openFile('${encodeURIComponent(f.path)}')">Unified</button></div>${dl}</div>`;
+    b += diffView==="sbs"
+      ? sbsHtml(opsFromUnified(d), "Before · original", "After · converted (ansible-core 2.16)", !diffAll, `diffAll=true;openFile('${encodeURIComponent(f.path)}')`)
+      : `<pre class="diff">${diffHtml(f.diff)}</pre>`;
+  } else b += `<div class="note ok" style="margin-top:0">No textual changes in this file${f.status==="review"?"; see the open findings below":""}.</div>`;
+  b+=`<h3>Automatic changes (${f.changes.length})</h3><ul class="items">${f.changes.map(c=>`<li class="chg">L${c.line} <code>${esc(c.rule)}</code> ${esc(c.message)}</li>`).join("")||"<li>None</li>"}</ul>`;
   b+=`<h3>Open findings (${f.findings.length})</h3><ul class="items">${f.findings.map(x=>`<li class="${esc(x.severity)}">L${x.line} <code>${esc(x.rule)}</code> <small>${esc(x.severity)}</small><br>${esc(x.message)}</li>`).join("")||"<li>None</li>"}</ul>`;
   if((f.differences||[]).length) b+=`<h3>Equivalence differences (${f.differences.length})</h3><ul class="items">${f.differences.map(d=>`<li class="warning"><code>${esc(d.path)}</code><br>expected ${esc(d.original)} · found ${esc(d.converted)}</li>`).join("")}</ul>`;
-  b+=`<h3>Diff</h3>${f.diff?`<pre class="diff">${diffHtml(f.diff)}</pre>`:"<p>No textual changes.</p>"}`;
   $("#dbody").innerHTML=b; $("#drawer").classList.add("open");
 }
-function closeDrawer(){ $("#drawer").classList.remove("open"); }
+function closeDrawer(){ $("#drawer").classList.remove("open"); openPath=null;
+  try{ if(selected) history.replaceState(null, "", `#job=${encodeURIComponent(selected)}`); }catch(e){} }
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeDrawer(); });
 
 /* ---------------- settings & connectors ---------------- */
@@ -644,7 +713,9 @@ async function testConn(id){
 async function delConn(id){ if(!confirm("Delete this connector? Its saved token will be removed.")) return; await api(`/api/connectors/${id}`,{method:"DELETE"}); loadConnectors(); }
 
 loadConnectors(); loadJobs();
-{ const v = location.hash.slice(1); if(VIEWS.includes(v) && v!=="work") show(v); }
+{ const v = location.hash.slice(1), q = new URLSearchParams(v);
+  if(VIEWS.includes(v) && v!=="work") show(v);
+  else if(q.get("job")){ pendingFile = q.get("file"); select(q.get("job")); } }
 </script>
 </body>
 </html>
