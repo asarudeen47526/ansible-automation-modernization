@@ -43,14 +43,14 @@ Rules run in the fixed order in `src/aapconv/rules/order.py`. Each rule's `apply
 
 `r2_implicit_static: import` (the default) converts an `include` with no `static` setting to `import_tasks`, which is what 2.9 did. Each such case is listed as an owner test item. Set it to `review` to leave those cases unchanged instead. Set it to `include_tasks` to follow rules.yml C216-01 literally, which is a dynamic include and can change when tags, handlers and conditionals apply.
 
-### rules.yml catalogue (all 72 entries)
-`rules.yml` (packaged as `src/aapconv/rules/catalogue.yml`) is the porting catalogue for 2.9 → 2.16. Each entry is implemented in one of two ways:
+### Rules catalogue (all 72 entries)
+`data/ansible_2.9_to_2.16_rules.yaml` (formerly `rules.yml`; packaged as `src/aapconv/rules/catalogue.yml`) is the porting catalogue for 2.9 → 2.16. Each entry is implemented in one of two ways:
 - **A rule class.** Its `covers` lists the entry ids. Each id has fixtures in `tests/fixtures/<id>/`.
 - **A platform checklist item.** These are entries that can't be decided from repository files, such as host Python versions, the EE image or collection changelogs (COL-06, one item per collection used). Every certificate lists them.
 
 `aapconv rules --catalogue` prints the mapping. `tests/test_catalogue.py` fails in these cases:
 - an id is not covered
-- the packaged copy differs from `rules.yml`
+- the packaged copy differs from `data/ansible_2.9_to_2.16_rules.yaml`
 - an AUTO_FIX id has no rule with a golden fixture
 
 | Kind | Ids | Module |
@@ -119,7 +119,7 @@ aapconv report                                           # metrics.json from all
 # a plain directory (no git): writes OUT/converted, ledger.csv, migration.patch, certificate.*
 aapconv dir ./some-folder --out ./aapconv-output --fail-on review
 
-aapconv rules [--catalogue]                              # the rule list (+ rules.yml coverage)
+aapconv rules [--catalogue]                              # the rule list (+ catalogue coverage)
 aapconv serve --port 8080                                # web UI (upload ZIP or pull from Bitbucket/GitHub)
 ```
 Exit codes: `0` ok · `1` review (with `--fail-on-review` / `--fail-on review`) · `2` error · `3` routing table not ready.
@@ -145,12 +145,15 @@ aap:  { url: https://aap.example.com, target_ee: ee-216 }                       
 | `AAPCONV_DATA_DIR` | Web UI jobs, settings and connectors (default `~/.aapconv`) |
 | `AAPCONV_SECRET_KEY` | Fernet key for stored SCM tokens (default: auto key file `.secret.key`, mode 600) |
 | `AAPCONV_MAX_UPLOAD_MB`, `AAPCONV_PARALLEL_JOBS` | Web upload limit (500) and concurrent jobs (2) |
+| `AAPCONV_COVERAGE_FILE`, `AAPCONV_RULES_FILE` | Use these coverage / rules files instead of the packaged copies (Coverage page) |
 
 Logs are JSON lines (`<work_dir>/logs/aapconv.jsonl`) with a fixed set of fields. File contents and values are never logged.
 
 ## 7. Development
 ```bash
 python -m pytest -q             # golden / no-op / review / idempotency per rule, verifier, git, scan, checks, CLI, web
+pip install -e '.[e2e]'         # browser tests of the UI (tests/test_ui.py); skipped without Playwright or a browser.
+                                # They use an installed Edge or Chrome, or run `playwright install chromium` once.
 ruff check src tests && ruff format --check src tests
 mypy --strict src/aapconv
 ```
@@ -160,10 +163,30 @@ After changing fixtures, rebuild the UI examples with `python -m aapconv.rules.e
 The EE and AAP sit behind wrappers (`verify/runner.py` `CommandRunner`, `verify/aap.py` `AapClient`). The tests use fakes, so they need neither.
 
 ## 8. Web UI
-The 1.x UI is kept. It runs the same engine on an uploaded ZIP or an SCM branch and produces a converted ZIP, `migration.patch`, a certificate (`report.html`), the ledger (`findings.csv`) and `results.json`. Set up SCM connectors in **Settings**. Tokens are encrypted, are never returned by the API, and reach git only through a private askpass helper.
+`aapconv serve` runs the same engine on an uploaded ZIP or an SCM branch. Each run produces a converted ZIP, `migration.patch`, a certificate (`report.html`, `certificate.json`), the ledger (`findings.csv`) and `results.json`. Set up SCM connectors in **Settings**. Tokens are encrypted, are never returned by the API, and reach git only through a private askpass helper.
 
-The sidebar has four pages:
-- **Workspace**: start jobs and browse their results.
-- **Rules & examples**: every rule in run order with its tier, the `rules.yml` entries it implements, and its playbook examples (before → after, review, no change). The examples are the test fixtures, served from `/api/rules`.
-- **Architecture**: the pipeline (source → scan → convert → verify → certify → output), the rule order and the guarantees.
-- **Settings**: SCM connectors and conversion settings.
+The page has a top bar (tool name and a global search: a file path, or a rule ID such as `R1` or `C212-06`) and a slim left navigation. The selected page uses the full width below the top bar.
+
+- **Conversions** (`/`, the home page): every file of the latest run of each repo + branch.
+  - A summary strip shows repos, repo + branch combinations, files scanned, and Certified / Review / Not converted counts.
+  - Filters: LOB, repo, branch, status, rule ID (a catalogue ID also matches the rules that implement it), finding tier and file path search.
+  - The table is sortable and paged on the server (`GET /api/files`).
+  - Filters, sort, page and scroll position are kept in the URL, so refresh and Back restore them.
+  - Selecting a row opens the **file drawer** (`?file=<id>`; Back or Esc closes it, and previous/next move through the rows). It has these tabs:
+    - **Diff**: original vs `aap216/<branch>`, side by side or unified, each changed block marked with the rule that made it.
+    - **Findings**: selecting a finding scrolls the diff to its line.
+    - **Checks**: equivalence, syntax-check, ansible-lint, modules and arguments, and template readiness, with the output lines about this file.
+    - **Certificate**: the certificate summary, with JSON/HTML downloads.
+- **Coverage** (`/coverage`): every item of the 2.10–2.16 porting guides, in each guide's own sections and order, plus "Other changes" (changelog-only removals, collections, environment).
+  - Each item shows its mapped rules (green auto-fix, amber review, grey info), tier, status and "Found in N files" from the latest runs.
+  - Data comes from `data/porting_guide_coverage.yaml` and `data/ansible_2.9_to_2.16_rules.yaml` (packaged as `rules/coverage.yml` and `rules/catalogue.yml`), merged by `GET /api/coverage`. Nothing is fetched from docs.ansible.com at runtime.
+  - At start the server checks that every rule ID in the coverage file exists in the rules file. The page shows an error banner if not.
+  - Status: *Covered: auto-fix* if any mapped rule is AUTO_FIX, else *Covered: review* if any is FLAG_REVIEW, else *Info only* if all are INFO, and *Not mapped* without rules. Coverage % = items with at least one rule / all items.
+- **Runs** (`/runs`): start a conversion (ZIP or SCM branch, optional LOB) and follow each run: progress, certificate, downloads.
+- **Rules & examples**, **Architecture** and **Settings**: as before.
+
+The UI is plain HTML, CSS and JavaScript (`web/static/`, no build step). The side drawer (`js/drawer.js`) is one reusable component:
+- `role="dialog"`, with focus trapped inside and returned on close.
+- Resizable between 35% and 70% of the width, and full screen below 1024px.
+
+The coverage file follows the guides at the time it was written: 74 guide items (one per bullet) and 12 extra items. Several sections of the 2.16 guide are empty and are shown as "No notable changes". After editing `data/porting_guide_coverage.yaml`, copy it to `src/aapconv/rules/coverage.yml` (a test fails if they differ).

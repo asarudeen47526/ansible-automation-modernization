@@ -9,18 +9,23 @@ import shutil
 import tempfile
 import threading
 import zipfile
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .. import TARGET, __version__
 from ..config import load_settings
+from ..log import get_logger
+from ..rules.coverage import CoverageState, build_report, load_state
 from ..rules.routing import RoutingTable
 from ..verify.runner import LocalRunner
 from . import scm
+from .index import FileIndex, expand_rule, file_detail, load_results
 from .jobs import JobConfig, JobManager, zip_fetcher
 
 DATA = Path(os.environ.get("AAPCONV_DATA_DIR", Path.home() / ".aapconv"))
@@ -38,10 +43,15 @@ ARTIFACTS = {
 PROFILES = ("min", "basic", "moderate", "safety", "shared", "production")
 DEFAULT_SETTINGS = {"validation_level": "production", "auto_remediation": False, "syntax_validation": True}
 TOOLS = ("ansible-playbook", "ansible-doc", "ansible-lint")
+# Pages of the single-page UI; each serves index.html and the browser shows the page from the path.
+PAGES = ("/", "/coverage", "/runs", "/rules", "/architecture", "/settings")
+LOB_RE = re.compile(r"^[A-Za-z0-9 ._&/-]{1,64}$")
 
 app = FastAPI(title="aapconv", version=__version__)
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
 manager = JobManager(DATA / "jobs", int(os.environ.get("AAPCONV_PARALLEL_JOBS", "2")))
 store = scm.ConnectorStore(DATA)
+files_index = FileIndex()
 _settings_lock = threading.Lock()
 _cache: dict[str, Any] = {}
 
@@ -58,6 +68,27 @@ def _routing() -> RoutingTable:
             _cache["routing"] = RoutingTable.discover(r.collections_paths)
     table: RoutingTable = _cache["routing"]
     return table
+
+
+def _coverage_state() -> CoverageState:
+    """Load and validate the porting guide coverage and rules files (at start; env vars override paths)."""
+    cov, rules = os.environ.get("AAPCONV_COVERAGE_FILE"), os.environ.get("AAPCONV_RULES_FILE")
+    state = load_state(
+        Path(cov) if cov else None,
+        Path(rules) if rules else None,
+        datetime.now().astimezone().isoformat(timespec="seconds"),
+    )
+    for kind, ids in state.errors.items():
+        get_logger().error("coverage data invalid (%s): %s", kind, ", ".join(ids))
+    return state
+
+
+COVERAGE = _coverage_state()
+
+
+def _index() -> FileIndex:
+    files_index.refresh((j.public(), j.workdir) for j in list(manager.jobs.values()))
+    return files_index
 
 
 def tools_ready() -> bool:
@@ -121,6 +152,16 @@ class RepoIn(BaseModel):
 class ScmJobIn(RepoIn):
     branch: str
     mode: str = "convert"
+    lob: str = ""
+
+
+def _lob(value: str) -> str:
+    v = value.strip()
+    if not v:
+        return "UNASSIGNED"
+    if not LOB_RE.match(v):
+        raise HTTPException(400, "LOB may contain letters, digits, spaces and . _ & / - (at most 64 characters).")
+    return v
 
 
 def _scm(fn: Any, *a: Any) -> Any:
@@ -130,9 +171,18 @@ def _scm(fn: Any, *a: Any) -> Any:
         raise HTTPException(400, str(e)) from e
 
 
-@app.get("/", response_class=HTMLResponse)
+def _asset_version() -> str:
+    """Changes whenever a static file changes, so browsers fetch new CSS/JS after an update."""
+    newest = max((f.stat().st_mtime_ns for f in STATIC.rglob("*") if f.is_file()), default=0)
+    return f"{__version__}-{newest:x}"
+
+
 def index() -> str:
-    return (STATIC / "index.html").read_text(encoding="utf-8")
+    return (STATIC / "index.html").read_text(encoding="utf-8").replace("__ASSET_VERSION__", _asset_version())
+
+
+for _page in PAGES:
+    app.add_api_route(_page, index, methods=["GET"], response_class=HTMLResponse, include_in_schema=False)
 
 
 @app.get("/api/health")
@@ -236,11 +286,14 @@ def branches(body: RepoIn) -> dict[str, Any]:
 
 
 @app.post("/api/jobs/upload")
-async def create_upload_job(file: UploadFile = File(...), mode: str = Form("convert")) -> dict[str, Any]:
+async def create_upload_job(
+    file: UploadFile = File(...), mode: str = Form("convert"), lob: str = Form("")
+) -> dict[str, Any]:
     if not (file.filename or "").lower().endswith(".zip"):
         raise HTTPException(400, "Upload a .zip of the repository.")
     if mode not in ("convert", "assess"):
         raise HTTPException(400, "mode must be convert or assess")
+    lob_name = _lob(lob)
     cfg = job_config(mode)
     tmp = Path(tempfile.mkdtemp(prefix="aapconv-upload-"))
     dest = tmp / "repo.zip"
@@ -254,7 +307,8 @@ async def create_upload_job(file: UploadFile = File(...), mode: str = Form("conv
             fh.write(chunk)
     fname = Path(file.filename or "repo.zip").name
     name = re.sub(r"\.zip$", "", fname, flags=re.I)
-    job = manager.submit(name, zip_fetcher(dest, fname), cfg, {"type": "upload", "filename": fname})
+    source = {"type": "upload", "filename": fname, "lob": lob_name}
+    job = manager.submit(name, zip_fetcher(dest, fname), cfg, source)
     return job.public()
 
 
@@ -265,6 +319,7 @@ def create_scm_job(body: ScmJobIn) -> dict[str, Any]:
     c = _scm(store.get, body.connector_id)
     url = _scm(scm.validate_repo_url, c, body.repo_url)
     branch = _scm(scm.validate_branch, body.branch)
+    lob_name = _lob(body.lob)
     cfg = job_config(body.mode)
 
     def fetch(wd: Path) -> tuple[Path, dict[str, Any]]:
@@ -275,7 +330,7 @@ def create_scm_job(body: ScmJobIn) -> dict[str, Any]:
         scm.repo_name(url),
         fetch,
         cfg,
-        {"type": "scm", "scm": c.scm, "connector": c.name, "repo_url": url, "branch": branch},
+        {"type": "scm", "scm": c.scm, "connector": c.name, "repo_url": url, "branch": branch, "lob": lob_name},
     )
     return job.public()
 
@@ -339,6 +394,45 @@ def converted_file(jid: str, path: str) -> Response:
     return Response(
         data, media_type="application/octet-stream", headers={"Content-Disposition": f'attachment; filename="{name}"'}
     )
+
+
+@app.get("/api/files")
+def list_files(request: Request) -> dict[str, Any]:
+    """Files of the latest run of each repo + branch (or of one job: ?job=), filtered, sorted and paged.
+
+    Query: lob, repo, branch, status (CERTIFIED|REVIEW|NOT_CONVERTED), rule, tier (T1|T2|T3|INFO), q (path),
+    job, sort (repo|branch|path|status|rules|findings|last_run|lob), dir (asc|desc), page, size (max 200).
+    """
+    return _index().query(dict(request.query_params))
+
+
+@app.get("/api/files/detail")
+def get_file_detail(id: str) -> dict[str, Any]:
+    """One file: diff with the rule behind each changed block, findings, checks and certificate summary."""
+    jid, sep, path = id.partition(":")
+    if not sep or not path:
+        raise HTTPException(404, "File not found")
+    job = _job(jid)
+    results = load_results(job.workdir)
+    detail = file_detail(job.public(), results, path) if results else None
+    if detail is None:
+        raise HTTPException(404, "File not found")
+    return detail
+
+
+@app.get("/api/coverage")
+def coverage() -> dict[str, Any]:
+    """Porting guide coverage: the guides' items, the rules mapped to each, statuses and file counts."""
+    state = COVERAGE
+    if state.coverage is None or state.catalogue is None:
+        return {"errors": state.errors, "validated_at": state.validated_at, "tabs": [], "totals": None}
+    idx = _index()
+    found = None
+    if idx.has_data():
+        empty: frozenset[str] = frozenset()
+        sets = {i.id: empty.union(*(expand_rule(r) for r in i.rules)) for i in state.coverage.items()}
+        found = idx.rule_file_counts(sets)
+    return build_report(state.coverage, state.catalogue, found, errors=state.errors, validated_at=state.validated_at)
 
 
 @app.delete("/api/jobs/{jid}")

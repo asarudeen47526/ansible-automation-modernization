@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_packaged_catalogue_equals_project_rules_yml() -> None:
     packaged = ROOT / "src" / "aapconv" / "rules" / "catalogue.yml"
     assert yaml.safe_load(packaged.read_text(encoding="utf-8")) == yaml.safe_load(
-        (ROOT / "rules.yml").read_text(encoding="utf-8")
-    ), "copy rules.yml to src/aapconv/rules/catalogue.yml"
+        (ROOT / "data" / "ansible_2.9_to_2.16_rules.yaml").read_text(encoding="utf-8")
+    ), "copy data/ansible_2.9_to_2.16_rules.yaml to src/aapconv/rules/catalogue.yml"
 
 
 def test_every_entry_is_covered() -> None:

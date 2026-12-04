@@ -84,7 +84,7 @@ def test_web_upload_job(tmp_path: Path, config: Path, monkeypatch: pytest.Monkey
     r = client.post(
         "/api/jobs/upload",
         files={"file": ("legacy-repo.zip", buf.getvalue(), "application/zip")},
-        data={"mode": "convert"},
+        data={"mode": "convert", "lob": "Payments"},
     )
     assert r.status_code == 200, r.text
     jid = r.json()["id"]
@@ -110,3 +110,40 @@ def test_web_upload_job(tmp_path: Path, config: Path, monkeypatch: pytest.Monkey
         assert z.read(conv["path"]) == got.content
     assert client.get(f"/api/jobs/{jid}/converted/../../etc/passwd").status_code == 404
     assert client.get(f"/api/jobs/{jid}/converted/no/such/file.yml").status_code == 404
+
+    # Conversions file index and file detail
+    listing = client.get("/api/files", params={"size": 200}).json()
+    assert listing["total"] == len(files) and listing["summary"]["repo_branches"] == 1
+    assert {r["branch"] for r in listing["rows"]} == {"(upload)"} and {r["lob"] for r in listing["rows"]} == {
+        "Payments"
+    }
+    assert sum(listing["summary"][k] for k in ("certified", "review", "not_converted")) == listing["total"]
+    play = next(f for f in files if f["status"] == "converted" and f["kind"] == "play")
+    row = next(r for r in listing["rows"] if r["path"] == play["path"])
+    assert row["status"] == "CERTIFIED" and row["rules_applied"]
+    req = next(r for r in listing["rows"] if r["path"] == "collections/requirements.yml")
+    assert req["status"] == "CERTIFIED" and req["rules_applied"] == ["R5"]
+    det = client.get("/api/files/detail", params={"id": row["id"]}).json()
+    assert det["file"]["path"] == play["path"] and det["job"]["lob"] == "Payments"
+    assert det["file"]["blocks"] and all(b["rules"] for b in det["file"]["blocks"])
+    assert {c["rule"] for c in det["file"]["changes"]} == {r for b in det["file"]["blocks"] for r in b["rules"]}
+    assert det["checks"][0]["name"] == "equivalence" and det["checks"][0]["status"] == "passed"
+    assert det["certificate"]["lob"] == "Payments" and det["certificate"]["branch"] == "(upload)"
+    review = [f for f in files if f["status"] == "review" and not f["full_diff"]]
+    if review:  # a file with findings and no change keeps its source, so the UI can show the flagged lines
+        assert review[0]["source"]
+    assert client.get("/api/files/detail", params={"id": f"{jid}:nope.yml"}).status_code == 404
+    assert client.get("/api/files/detail", params={"id": "nojob:x"}).status_code == 404
+    assert client.get("/api/files", params={"status": "REVIEW"}).json()["total"] == sum(
+        1 for r in listing["rows"] if r["status"] == "REVIEW"
+    )
+    bad = client.post(
+        "/api/jobs/upload",
+        files={"file": ("x.zip", buf.getvalue(), "application/zip")},
+        data={"mode": "convert", "lob": "<script>"},
+    )
+    assert bad.status_code == 400
+    for page in ("/", "/coverage", "/runs", "/rules", "/architecture", "/settings"):
+        r = client.get(page)
+        assert r.status_code == 200 and "/static/js/core.js?v=" in r.text
+    assert client.get("/static/js/drawer.js").status_code == 200

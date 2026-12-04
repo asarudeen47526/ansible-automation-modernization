@@ -354,15 +354,20 @@ def run_directory(
     *,
     runner: CommandRunner | None = None,
     write_tree: bool = True,
+    branch: str = "(directory)",
+    lob: str = "UNASSIGNED",
 ) -> DirectoryResult:
-    """Convert a directory tree into ``out_dir/converted`` and certify it (static checks only)."""
+    """Convert a directory tree into ``out_dir/converted`` and certify it (static checks only).
+
+    ``branch`` and ``lob`` are labels for the certificate (for example the SCM branch the tree came from).
+    """
     converter = Converter(settings, routing)
     source = DirSource(src)
-    scan, contents = scan_source(name, "(directory)", None, source, settings.max_file_bytes)
+    scan, contents = scan_source(name, branch, None, source, settings.max_file_bytes)
     work = converter.work(scan, contents)
     conv = BranchConversion(
         repo=name,
-        branch="(directory)",
+        branch=branch,
         source_commit=None,
         files=work.files,
         requirements=work.requirements,
@@ -410,7 +415,7 @@ def run_directory(
     ver = BranchVerification(
         repo=name, branch=conv.branch, target_commit=None, files=files_v, checks=checks, templates=ready
     )
-    cert = certify(conv, ver, "UNASSIGNED", routing.sha256)
+    cert = certify(conv, ver, lob, routing.sha256)
     originals: dict[str, str] = {}
     converted: dict[str, str] = {}
     patch_parts: list[str] = []

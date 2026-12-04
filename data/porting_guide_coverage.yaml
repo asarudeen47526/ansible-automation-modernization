@@ -1,0 +1,499 @@
+# Porting guide coverage: every item in the Ansible 2.10-2.16 porting guides, in the guides' own structure,
+# and the rule(s) of data/ansible_2.9_to_2.16_rules.yaml mapped to each.
+#
+# Structure
+#   guides[].sections[] are in the guide's order and use the guide's headings. A subsection is written
+#   "Parent > Child" and follows its parent. A section with no items is either a heading whose content is in
+#   its subsections, or (no_notable_changes: true) a section the guide marks "No notable changes".
+#   In the 2.16 guide several sections are empty (no text at all); they are marked no_notable_changes too.
+#   items[]: one entry per bullet or paragraph item of the guide. text is a short form of the guide text.
+#   extra_groups[]: changes that are not porting-guide items (changelog-only removals, collection moves,
+#   the 2.16 support matrix).
+#
+# Item ids: P<version>-<nn> for guide items, X-<group>-<nn> for extra items.
+# Sources (ansible-documentation, docs/docsite/rst/porting_guides/*.rst), read when this file was written.
+# The web UI and API read this file only; nothing is fetched from docs.ansible.com at runtime.
+
+schema_version: 1
+target: "ansible-core 2.16"
+guides:
+
+- version: "2.10"
+  title: "Ansible-base 2.10 Porting Guide"
+  url: "https://docs.ansible.com/projects/ansible-core/2.20/porting_guides/porting_guide_base_2.10.html"
+  sections:
+  - name: "Playbook"
+    items:
+    - id: "P210-01"
+      text: "Boolean keywords no longer turn random strings into False; an invalid value is now an error (for example `diff: yes-`)."
+      rules: ["B210-01"]
+    - id: "P210-02"
+      text: "New fact `ansible_processor_nproc`: the number of vCPUs available to processes."
+      rules: ["B210-02"]
+  - name: "Command Line"
+    items:
+    - id: "P210-03"
+      text: "`ansible-galaxy login` was removed; publishing to Galaxy needs an API token file (~/.ansible/galaxy_token) or `--token`."
+      rules: ["B210-03"]
+  - name: "Deprecated"
+    items:
+    - id: "P210-04"
+      text: "Windows Server 2008 and 2008 R2 will no longer be supported or tested in the next release."
+      rules: ["B210-04"]
+  - name: "Modules"
+    items:
+    - id: "P210-05"
+      text: "2.10.0 changed the default mode of file-based tasks to `0o600 & ~umask`; 2.10.1 reverted it to `0o666 & ~umask`."
+      rules: ["B210-05"]
+    - id: "P210-06"
+      text: "Tasks changed to less restrictive permissions for 2.10.0 are unnecessary (but harmless) in 2.10.1."
+      rules: ["B210-05"]
+    - id: "P210-07"
+      text: "To avoid CVE-2020-1736, specify a `mode` parameter in all file-based tasks that accept it."
+      rules: ["B210-05"]
+    - id: "P210-08"
+      text: "`dnf` and `yum` now validate GPG signatures correctly (CVE-2020-14365); import the right key or, if needed, set `disable_gpg_check`."
+      rules: ["B210-06"]
+  - name: "Modules > Noteworthy module changes"
+    items:
+    - id: "P210-09"
+      text: "Modules created with `add_file_common_args=True` no longer get the undocumented arguments src, follow, force, content, backup, remote_src, regexp, delimiter and directory_mode."
+      rules: ["B210-07"]
+    - id: "P210-10"
+      text: "Modules no longer load Python modules from the current working directory on the managed node."
+      rules: ["B210-08"]
+  - name: "Plugins"
+    items: []
+  - name: "Plugins > Lookup plugin names case-sensitivity"
+    items:
+    - id: "P210-11"
+      text: "Lookup plugin names passed to `lookup()` are now case-sensitive, like `with_<lookup>`."
+      rules: ["B210-09"]
+  - name: "Plugins > Noteworthy plugin changes"
+    items:
+    - id: "P210-12"
+      text: "Cache plugins in collections can cache inventory plugin data, not only facts."
+      rules: ["B210-10"]
+    - id: "P210-13"
+      text: "Undocumented arguments of FILE_COMMON_ARGUMENTS were removed; plugins that use them (especially action plugins) must be adjusted."
+      rules: ["B210-11"]
+  - name: "Plugins > Action plugins which execute modules should use fully-qualified module names"
+    items:
+    - id: "P210-14"
+      text: "Action plugins that call modules should pass fully-qualified module names to `_execute_module()`."
+      rules: ["B210-12"]
+  - name: "Porting custom scripts"
+    no_notable_changes: true
+
+- version: "2.11"
+  title: "Ansible-core 2.11 Porting Guide"
+  url: "https://docs.ansible.com/projects/ansible-core/2.20/porting_guides/porting_guide_core_2.11.html"
+  sections:
+  - name: "Playbook"
+    items:
+    - id: "P211-01"
+      text: "`jinja2_native` no longer affects the template module (it returns strings); the template lookup has its own `jinja2_native` argument."
+      rules: ["C211-01"]
+  - name: "Command Line"
+    items:
+    - id: "P211-02"
+      text: "`ansible-galaxy login` was removed; publishing needs a Galaxy API token file or `--token`."
+      rules: ["B210-03"]
+  - name: "Deprecated"
+    items:
+    - id: "P211-03"
+      text: "`ansible.module_utils.basic._CHECK_ARGUMENT_TYPES_DISPATCHER` is deprecated; use `common.parameters.DEFAULT_TYPE_VALIDATORS`."
+      rules: ["C211-02"]
+  - name: "Breaking Changes"
+    items: []
+  - name: "Breaking Changes > Changes to AnsibleModule"
+    items:
+    - id: "P211-04"
+      text: "Private AnsibleModule methods (_check_argument_types, _check_required_*, _check_type_*, _handle_aliases and others) were removed; use common.validation or ArgumentSpecValidator."
+      rules: ["C211-03"]
+  - name: "Breaking Changes > Changes to ansible.module_utils.common.parameters"
+    items:
+    - id: "P211-05"
+      text: "`list_no_log_values`, `list_deprecations` and `handle_aliases` are now private; use ArgumentSpecValidator.validate()."
+      rules: ["C211-04"]
+  - name: "Other"
+    items:
+    - id: "P211-06"
+      text: "Upgrading with pip: uninstall `ansible` or `ansible-base` before installing `ansible-core`."
+      rules: ["C211-05"]
+    - id: "P211-07"
+      text: "Python 3.8 on the controller is a soft requirement; older versions emit a warning (2.12 requires 3.8)."
+      rules: ["C211-05"]
+    - id: "P211-08"
+      text: "Configuration settings are validated against `choices`; values that were ignored in 2.10 are now errors."
+      rules: ["C211-06"]
+    - id: "P211-09"
+      text: "`ansible-galaxy` resolves dependencies with resolvelib."
+      rules: ["C211-05"]
+    - id: "P211-10"
+      text: "module_utils imports can be marked optional by wrapping them in `try` or `if`."
+      rules: ["C211-07"]
+  - name: "Modules"
+    items:
+    - id: "P211-11"
+      text: "`apt_key`: `file` is mutually exclusive with `data`, `keyserver` and `url`."
+      rules: ["C211-08"]
+    - id: "P211-12"
+      text: "`meta` now honours tags on user-defined tasks; set the task's tags to `always` to keep the old behaviour."
+      rules: ["C211-09"]
+  - name: "Modules > Modules removed"
+    no_notable_changes: true
+  - name: "Modules > Deprecation notices"
+    no_notable_changes: true
+  - name: "Modules > Noteworthy module changes"
+    items:
+    - id: "P211-13"
+      text: "facts: on NetBSD `ansible_virtualization_type` reports a more accurate result than `xen`."
+      rules: ["C211-10"]
+    - id: "P211-14"
+      text: "facts: new `virtualization_tech_guest` and `virtualization_tech_host` lists."
+      rules: ["C211-10"]
+    - id: "P211-15"
+      text: "setup: `filter` is now a list; a string still works as a single filter."
+      rules: ["C211-11"]
+  - name: "Plugins"
+    items:
+    - id: "P211-16"
+      text: "Inventory plugins: CachePluginAdjudicator.flush() flushes the whole cache backend, so facts can be flushed when an inventory clears its cache."
+      rules: ["C211-12"]
+    - id: "P211-17"
+      text: "Callback plugins: `meta` task execution is sent to `v2_playbook_on_task_start` like any other task."
+      rules: ["C211-13"]
+    - id: "P211-18"
+      text: "Plugin option `choices` are validated; a value that does not match is an error."
+      rules: ["C211-13"]
+  - name: "Porting custom scripts"
+    no_notable_changes: true
+
+- version: "2.12"
+  title: "Ansible-core 2.12 Porting Guide"
+  url: "https://docs.ansible.com/projects/ansible-core/2.20/porting_guides/porting_guide_core_2.12.html"
+  sections:
+  - name: "Playbook"
+    items:
+    - id: "P212-01"
+      text: "Setting ANSIBLE_ASYNC_DIR under `environment:` for async tasks no longer works; set `ansible_async_dir` instead."
+      rules: ["C212-01"]
+    - id: "P212-02"
+      text: "New `undef()` template function for creating undefined variables, optionally with a hint."
+      rules: ["C212-02"]
+  - name: "Python Interpreter Discovery"
+    items:
+    - id: "P212-03"
+      text: "INTERPRETER_PYTHON now defaults to `auto` and the fallback list prefers Python 3 over Python 2 on remote hosts."
+      rules: ["C212-03"]
+  - name: "Command Line"
+    items:
+    - id: "P212-04"
+      text: "Python 3.8 on the controller is a hard requirement."
+      rules: ["C212-04"]
+    - id: "P212-05"
+      text: "`ansible-vault` no longer supports PyCrypto and requires `cryptography`."
+      rules: ["C212-04"]
+  - name: "Deprecated"
+    items:
+    - id: "P212-06"
+      text: "Python 2.6 on the target node is deprecated (removed in 2.13)."
+      rules: ["C212-05"]
+    - id: "P212-07"
+      text: "Bare variables in conditionals: `when` no longer parses string booleans such as \"true\"/\"false\"; CONDITIONAL_BARE_VARS has no effect; use `| bool`."
+      rules: ["C212-06"]
+    - id: "P212-08"
+      text: "ActionBase `_remote_checksum()` is deprecated; use `_execute_remote_stat()`."
+      rules: ["C212-07"]
+  - name: "Modules"
+    items:
+    - id: "P212-09"
+      text: "`cron` requires `name` in all cases."
+      rules: ["C212-08"]
+    - id: "P212-10"
+      text: "`cron` no longer accepts `reboot`; use `special_time: reboot`."
+      rules: ["C212-09"]
+    - id: "P212-11"
+      text: "`hostname` on FreeBSD: the `before` result is \"\" instead of \"temporarystub\" when no permanent hostname file exists."
+      rules: ["C212-10"]
+    - id: "P212-12"
+      text: "`hostname` on OpenRC and Solaris: the `before` result is \"\" instead of \"UNKNOWN\" when no permanent hostname file exists."
+      rules: ["C212-10"]
+    - id: "P212-13"
+      text: "`pip` uses the pip module of the Ansible module's Python interpreter unless `executable` or `virtualenv` is set."
+      rules: ["C212-11"]
+  - name: "Modules > Modules removed"
+    no_notable_changes: true
+  - name: "Modules > Deprecation notices"
+    no_notable_changes: true
+  - name: "Modules > Noteworthy module changes"
+    no_notable_changes: true
+  - name: "Plugins"
+    items:
+    - id: "P212-14"
+      text: "`unique` filter with Jinja2 < 2.10 raises an error consistently when `case_sensitive=False`."
+      rules: ["C212-12"]
+    - id: "P212-15"
+      text: "Set theory filters (intersect, difference, symmetric_difference, union) are case-sensitive; use `case_sensitive=False` for the old behaviour."
+      rules: ["C212-13"]
+    - id: "P212-16"
+      text: "`password_hash` uses passlib defaults for unset options (for example bcrypt_sha256 defaults to the \"2b\" format)."
+      rules: ["C212-14"]
+  - name: "Porting custom scripts"
+    no_notable_changes: true
+  - name: "Networking"
+    no_notable_changes: true
+
+- version: "2.13"
+  title: "Ansible-core 2.13 Porting Guide"
+  url: "https://docs.ansible.com/projects/ansible-core/2.20/porting_guides/porting_guide_core_2.13.html"
+  sections:
+  - name: "Playbook"
+    items:
+    - id: "P213-01"
+      text: "Templating: arithmetic and concatenation outside the Jinja template are no longer performed (`'[1] + {{ [2] }}'` must become `'{{ [1] + [2] }}'`)."
+      rules: ["C213-01"]
+    - id: "P213-02"
+      text: "The repr of an undefined variable changed to `AnsibleUndefined(hint=..., obj=..., name=...)`."
+      rules: ["C213-02"]
+    - id: "P213-03"
+      text: "`finalize` is no longer exposed in template globals; use `{{ value if value is not none }}`."
+      rules: ["C213-03"]
+  - name: "Command Line"
+    no_notable_changes: true
+  - name: "Deprecated"
+    no_notable_changes: true
+  - name: "Modules"
+    items:
+    - id: "P213-04"
+      text: "Module execution needs Python 2.7 or Python 3.5+ on the target."
+      rules: ["C213-04"]
+  - name: "Modules > Modules removed"
+    no_notable_changes: true
+  - name: "Modules > Deprecation notices"
+    no_notable_changes: true
+  - name: "Modules > Noteworthy module changes"
+    no_notable_changes: true
+  - name: "Modules > Breaking Changes"
+    items:
+    - id: "P213-05"
+      text: "`fetch_url` returns the captured HTTPError as `r`; check `info['status'] >= 400` instead of `r is None`."
+      rules: ["C213-05"]
+  - name: "Plugins"
+    no_notable_changes: true
+  - name: "Porting custom scripts"
+    no_notable_changes: true
+  - name: "Networking"
+    no_notable_changes: true
+
+- version: "2.14"
+  title: "Ansible-core 2.14 Porting Guide"
+  url: "https://docs.ansible.com/projects/ansible-core/2.20/porting_guides/porting_guide_core_2.14.html"
+  sections:
+  - name: "Playbook"
+    items:
+    - id: "P214-01"
+      text: "Conditionals (CVE-2023-5764, 2.14.12): conditionals with embedded templates can fail as unsafe when they use untrusted data; rewrite without embedded templates."
+      rules: ["C214-01"]
+    - id: "P214-02"
+      text: "Variables are evaluated lazily; for example a dict with an undefined value now tests as undefined."
+      rules: ["C214-02"]
+  - name: "Command Line"
+    items:
+    - id: "P214-03"
+      text: "Python 3.9 on the controller is a hard requirement."
+      rules: ["C214-03"]
+    - id: "P214-04"
+      text: "At startup the filesystem encoding and locale must be UTF-8, otherwise the process exits with an error."
+      rules: ["C214-03"]
+  - name: "Deprecated"
+    no_notable_changes: true
+  - name: "Modules"
+    no_notable_changes: true
+  - name: "Modules > Modules removed"
+    no_notable_changes: true
+  - name: "Modules > Deprecation notices"
+    no_notable_changes: true
+  - name: "Modules > Noteworthy module changes"
+    no_notable_changes: true
+  - name: "Plugins"
+    no_notable_changes: true
+  - name: "Porting custom scripts"
+    no_notable_changes: true
+  - name: "Networking"
+    no_notable_changes: true
+
+- version: "2.15"
+  title: "Ansible-core 2.15 Porting Guide"
+  url: "https://docs.ansible.com/projects/ansible-core/2.20/porting_guides/porting_guide_core_2.15.html"
+  sections:
+  - name: "Playbook"
+    items:
+    - id: "P215-01"
+      text: "Conditionals (CVE-2023-5764, 2.15.7): conditionals with embedded templates can fail as unsafe when they use untrusted data; rewrite without embedded templates."
+      rules: ["C214-01"]
+  - name: "Playbook > Handlers"
+    items:
+    - id: "P215-02"
+      text: "When several handlers share a name, the last one added runs; this now also applies to handlers included with `include_role`."
+      rules: ["C215-01"]
+  - name: "Command Line"
+    items:
+    - id: "P215-03"
+      text: "`ansible-galaxy search` returns 0 instead of 1, with empty output, when nothing is found."
+      rules: ["C215-02"]
+  - name: "Deprecated"
+    items:
+    - id: "P215-04"
+      text: "Providing a list of dictionaries to `vars:` is deprecated; use one dictionary."
+      rules: ["C215-03"]
+  - name: "Modules"
+    no_notable_changes: true
+  - name: "Modules > Modules removed"
+    no_notable_changes: true
+  - name: "Modules > Deprecation notices"
+    no_notable_changes: true
+  - name: "Modules > Noteworthy module changes"
+    no_notable_changes: true
+  - name: "Plugins"
+    no_notable_changes: true
+  - name: "Porting custom scripts"
+    no_notable_changes: true
+  - name: "Networking"
+    no_notable_changes: true
+
+- version: "2.16"
+  title: "Ansible-core 2.16 Porting Guide"
+  url: "https://docs.ansible.com/projects/ansible-core/2.20/porting_guides/porting_guide_core_2.16.html"
+  sections:
+  - name: "Playbook"
+    items:
+    - id: "P216-01"
+      text: "Conditionals (CVE-2023-5764, 2.16.1): conditionals with embedded templates can fail as unsafe when they use untrusted data; rewrite without embedded templates."
+      rules: ["C214-01"]
+  - name: "Command Line"
+    no_notable_changes: true
+  - name: "Deprecated"
+    items: []
+  - name: "Deprecated > Invalid inventory variables"
+    items:
+    - id: "P216-02"
+      text: "Inventory variables with invalid names (not a letter or underscore first, other characters, or a Jinja keyword) are deprecated."
+      rules: ["C216-02"]
+  - name: "Deprecated > Empty args keyword"
+    items:
+    - id: "P216-03"
+      text: "The task `args` keyword without a value is deprecated."
+      rules: ["C216-03"]
+  - name: "Deprecated > Using a mapping for action"
+    items:
+    - id: "P216-04"
+      text: "A mapping for `action` is deprecated; use a string."
+      rules: ["C216-04"]
+  - name: "Deprecated > Task argument merging"
+    items:
+    - id: "P216-05"
+      text: "key=value arguments together with the `args` keyword on the same task are deprecated."
+      rules: ["C216-05"]
+  - name: "Deprecated > Invalid bool filter values"
+    items:
+    - id: "P216-06"
+      text: "Coercing unrecognised values (including None) with the `bool` filter is deprecated."
+      rules: ["C216-06"]
+  - name: "Deprecated > Filters from_yaml and from_yaml_all"
+    items:
+    - id: "P216-07"
+      text: "`from_yaml` and `from_yaml_all` on non-string data are deprecated."
+      rules: ["C216-07"]
+  - name: "Deprecated > Accessing Templar._available_variables"
+    items:
+    - id: "P216-08"
+      text: "Direct access to `Templar._available_variables` is deprecated; use `Templar.available_variables`."
+      rules: ["C216-08"]
+  - name: "Deprecated > Accessing Templar._loader"
+    items:
+    - id: "P216-09"
+      text: "Direct access to `Templar._loader` is deprecated; use `copy_with_new_env()` or keep your own DataLoader."
+      rules: ["C216-08"]
+  - name: "Deprecated > Accessing Templar.environment"
+    items:
+    - id: "P216-10"
+      text: "Direct access to `Templar.environment` is deprecated; use `copy_with_new_env()` or `template()` with `overrides`."
+      rules: ["C216-08"]
+  - name: "Deprecated > Empty conditional expressions"
+    items:
+    - id: "P216-11"
+      text: "Conditionals that are a literal None or an empty string evaluate as True and are deprecated."
+      rules: ["C216-09"]
+  - name: "Deprecated > Non-boolean test plugin results"
+    items:
+    - id: "P216-12"
+      text: "Test plugins that return a non-boolean result are deprecated (an error from 2.23)."
+      rules: ["C216-10"]
+  - name: "Deprecated > Templating of unknown types"
+    items:
+    - id: "P216-13"
+      text: "A warning is emitted when a type unknown to the templating system appears in a finalized template result."
+      rules: ["C216-11"]
+  - name: "Modules"
+    no_notable_changes: true
+  - name: "Modules > Modules removed"
+    no_notable_changes: true
+  - name: "Modules > Deprecation notices"
+    no_notable_changes: true
+  - name: "Modules > Noteworthy module changes"
+    no_notable_changes: true
+  - name: "Plugins"
+    no_notable_changes: true
+  - name: "Porting custom scripts"
+    no_notable_changes: true
+  - name: "Networking"
+    no_notable_changes: true
+
+extra_groups:
+- name: "Changelog-only removals"
+  description: "Removals listed in the ansible-core changelogs or Red Hat AAP 2.5 removed features, not in the porting guides."
+  items:
+  - id: "X-CL-01"
+    text: "command/shell: the deprecated `warn` option was removed (ansible-core 2.14 changelog)."
+    rules: ["C214-04"]
+  - id: "X-CL-02"
+    text: "Task-level `include` was removed (ansible-core 2.16); use `include_tasks` or `import_tasks`."
+    rules: ["C216-01"]
+  - id: "X-CL-03"
+    text: "Python 3.5 is no longer a supported target; targets need Python 2.7 or 3.6+ (Red Hat AAP 2.5 removed features)."
+    rules: ["C216-12"]
+  - id: "X-CL-04"
+    text: "Templar `shared_loader_obj` parameter and the FileLock class were removed (Red Hat AAP 2.5 removed features)."
+    rules: ["C216-13"]
+- name: "Collections"
+  description: "Modules and plugins that moved from core to collections (ansible-core routing table) and collection changelogs."
+  items:
+  - id: "X-COL-01"
+    text: "Most modules and plugins moved from core into collections; short names resolve only through redirects when the collection is installed."
+    rules: ["COL-01"]
+  - id: "X-COL-02"
+    text: "Built-in modules are addressed as `ansible.builtin.<name>`."
+    rules: ["COL-02"]
+  - id: "X-COL-03"
+    text: "Many filters, lookups and tests moved to collections (for example json_query to community.general, ipaddr to ansible.utils)."
+    rules: ["COL-03"]
+  - id: "X-COL-04"
+    text: "Some modules and plugins were removed altogether (tombstoned in the routing table)."
+    rules: ["COL-04"]
+  - id: "X-COL-05"
+    text: "Some redirects are deprecated."
+    rules: ["COL-05"]
+  - id: "X-COL-06"
+    text: "Collections have their own breaking changes between the versions bundled with Ansible 2.9 and those installed for 2.16."
+    rules: ["COL-06"]
+- name: "Environment"
+  description: "The ansible-core 2.16 support matrix (Releases and maintenance)."
+  items:
+  - id: "X-ENV-01"
+    text: "The 2.16 controller runs on Python 3.10-3.12, so controller-side custom plugins must work on those versions."
+    rules: ["ENV-01"]
+  - id: "X-ENV-02"
+    text: "2.16 supports targets on Python 2.7 and 3.6-3.12, and PowerShell 5.1."
+    rules: ["ENV-02"]

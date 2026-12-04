@@ -1,4 +1,4 @@
-"""The rule catalogue (``catalogue.yml``, a copy of the project's ``rules.yml``).
+"""The rule catalogue (``catalogue.yml``, a copy of the project's ``data/ansible_2.9_to_2.16_rules.yaml``).
 
 Every catalogue entry is implemented in one of two ways:
 

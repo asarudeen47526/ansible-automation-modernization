@@ -22,6 +22,7 @@ from ..engine.pipeline import DirectoryResult, ledger_csv, run_directory
 from ..models import FileStatus, Tier
 from ..rules.routing import RoutingTable
 from ..verify.runner import CommandRunner
+from .index import UPLOAD_BRANCH, index_rows, job_meta
 
 STAGES = ["Queued", "Retrieving repository", "Analyzing", "Converting", "Validating", "Preparing results", "Completed"]
 UI_STATUS = {
@@ -129,7 +130,9 @@ def _zip_dir(src: Path, out: Path) -> None:
                 z.write(p, p.relative_to(src))
 
 
-def ui_rows(res: DirectoryResult) -> list[dict[str, Any]]:
+def ui_rows(res: DirectoryResult, read: Callable[[str], str] | None = None) -> list[dict[str, Any]]:
+    """One row per file for the UI. ``read`` gives a file's original text (kept for files without a diff
+    that have findings, so the UI can show the code a finding points at)."""
     verdicts = {v.path: v for v in res.verification.files}
     rows = []
     files = [*res.conversion.files, *([res.conversion.requirements] if res.conversion.requirements else [])]
@@ -157,6 +160,13 @@ def ui_rows(res: DirectoryResult) -> list[dict[str, Any]]:
         if new is not None and new != old and len(old or "") + len(new) <= FULL_DIFF_MAX:
             a, b = (old or "").splitlines(True), new.splitlines(True)
             full_diff = "".join(difflib.unified_diff(a, b, f"a/{r.path}", f"b/{r.path}", n=max(len(a), len(b))))
+        source = None
+        if not full_diff and r.findings and read is not None:
+            try:
+                text = read(r.path)
+                source = text if len(text) <= FULL_DIFF_MAX else None
+            except (OSError, UnicodeDecodeError):
+                source = None
         rows.append(
             {
                 "path": r.path,
@@ -171,13 +181,20 @@ def ui_rows(res: DirectoryResult) -> list[dict[str, Any]]:
                     for c in r.changes
                 ],
                 "findings": [
-                    {"line": f.line, "rule": f.rule_id, "severity": SEVERITY[f.tier], "message": f.message}
+                    {
+                        "line": f.line,
+                        "rule": f.rule_id,
+                        "tier": f.tier.value,
+                        "severity": SEVERITY[f.tier],
+                        "message": f.message,
+                    }
                     for f in r.findings
                 ],
                 "verdict": v.verdict.value if v else None,
                 "differences": [d.model_dump() for d in v.differences] if v else [],
                 "diff": diff,
                 "full_diff": full_diff,
+                "source": source,
             }
         )
     return rows
@@ -196,11 +213,19 @@ def run_job(job: Job, fetch: Fetcher, cfg: JobConfig) -> None:
         out.mkdir(parents=True)
         job.emit("Applying conversion rules.", "Converting")
         res = run_directory(
-            repo, out, job.name, cfg.settings, cfg.routing, runner=cfg.runner, write_tree=cfg.mode == "convert"
+            repo,
+            out,
+            job.name,
+            cfg.settings,
+            cfg.routing,
+            runner=cfg.runner,
+            write_tree=cfg.mode == "convert",
+            branch=str(job.source.get("branch") or UPLOAD_BRANCH),
+            lob=str(job.source.get("lob") or "UNASSIGNED"),
         )
         job.emit("Verification finished.", "Validating")
         job.emit("Preparing results.", "Preparing results")
-        rows = ui_rows(res)
+        rows = ui_rows(res, lambda p: (repo / p).read_text(encoding="utf-8"))
         files = [*res.conversion.files, *([res.conversion.requirements] if res.conversion.requirements else [])]
         (out / "findings.csv").write_text(ledger_csv(files), encoding="utf-8")
         (out / "migration.patch").write_text(res.patch, encoding="utf-8")
@@ -234,6 +259,10 @@ def run_job(job: Job, fetch: Fetcher, cfg: JobConfig) -> None:
             ),
             encoding="utf-8",
         )
+        # index.json first: the file index reads it as soon as the job shows as completed
+        job.finished = time.time()
+        rows_meta = job_meta(job.public())
+        (out / "index.json").write_text(json.dumps({"files": index_rows(rows_meta, rows)}), encoding="utf-8")
         job.status = "completed"
         job.emit(
             f"Done: {counts['converted']} converted, {counts['review']} need review, {counts['failed']} failed.",
@@ -243,7 +272,7 @@ def run_job(job: Job, fetch: Fetcher, cfg: JobConfig) -> None:
         job.status, job.error = "failed", str(exc)
         job.emit(f"FAILED: {type(exc).__name__}: {exc}")
     finally:
-        job.finished = time.time()
+        job.finished = job.finished or time.time()
         job.summary["duration_sec"] = round(job.finished - started, 1)
         for d in ("unpacked", "checkout"):
             shutil.rmtree(job.workdir / d, ignore_errors=True)

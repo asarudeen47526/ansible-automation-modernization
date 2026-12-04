@@ -23,6 +23,8 @@ web = ["fastapi>=0.110", "uvicorn>=0.29", "python-multipart>=0.0.9", "cryptograp
 # ansible-core 2.16 supports Python 3.10-3.12 only.
 ansible = ["ansible-core>=2.16,<2.17", "ansible-lint>=24.2"]
 dev = ["pytest>=8", "mypy>=1.10", "ruff>=0.5", "types-PyYAML"]
+# Browser tests of the web UI (tests/test_ui.py); they are skipped when Playwright or a browser is missing.
+e2e = ["playwright>=1.40"]
 
 [project.scripts]
 aapconv = "aapconv.cli:main"
@@ -31,7 +33,10 @@ aapconv = "aapconv.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-aapconv = ["certify/templates/*", "web/static/*", "rules/catalogue.yml", "rules/examples.json"]
+aapconv = [
+    "certify/templates/*", "web/static/*", "web/static/js/*", "rules/catalogue.yml", "rules/coverage.yml",
+    "rules/examples.json",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
