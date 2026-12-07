@@ -85,8 +85,13 @@ def certify(conv: BranchConversion, ver: BranchVerification, lob: str, routing_s
                 owner_items.append(text)
             else:
                 notes.append(text)
+    review_files: dict[str, str] = {}
+    for f in conv.files:
+        for x in f.findings:
+            if x.tier in (Tier.T2, Tier.T3):
+                review_files.setdefault(f.path, f"{x.rule_id}: {x.message}")
     for check in ver.checks:
-        if check.status == CheckStatus.FAILED:
+        if check.status == CheckStatus.FAILED or any(i.category == IssueCategory.ENVIRONMENT for i in check.issues):
             review_items.extend(check_review_items(check))
     owner_items.append(
         "Run each switched job template once in check mode (--check --diff) against a "
@@ -104,7 +109,7 @@ def certify(conv: BranchConversion, ver: BranchVerification, lob: str, routing_s
         result = BranchResult.INCOMPLETE
     else:
         result = BranchResult.CERTIFIED
-    reasons = result_reasons(result, file_counts, ver)
+    reasons = result_reasons(result, file_counts, ver, review_files)
     return Certificate(
         repo=conv.repo,
         lob=lob,
@@ -142,16 +147,22 @@ def check_review_items(check: CheckResult) -> list[str]:
     out: list[str] = []
     style: dict[str, set[str]] = {}
     style_n: Counter[str] = Counter()
+    env_n: Counter[str] = Counter()
     for i in check.issues:
         if i.category == IssueCategory.BEST_PRACTICE:
             style.setdefault(i.rule or "lint", set()).add(i.file)
             style_n[i.rule or "lint"] += 1
+            continue
+        if i.category == IssueCategory.ENVIRONMENT:
+            env_n[" ".join(i.message.split()[:2]) if i.message.startswith("collection ") else i.message[:120]] += 1
             continue
         where = f"{i.file}:{i.line} " if i.file and i.line else (f"{i.file} " if i.file else "")
         rule = f"{i.rule}: " if i.rule else ""
         out.append(f"{where}[{title} · {i.category.value}] {rule}{i.message}")
     for rule, n in style_n.most_common():
         out.append(f"[{title} · best-practice] {rule}: {_n(n, 'finding')} in {_n(len(style[rule]), 'file')}")
+    for what, n in env_n.most_common():
+        out.append(f"[{title} · environment] {what} is not installed on the check server: {_n(n, 'item')} not checked")
     return out[:500]
 
 
@@ -159,8 +170,18 @@ def _is(n: int) -> str:
     return "is" if n == 1 else "are"
 
 
-def result_reasons(result: BranchResult, counts: dict[str, int], ver: BranchVerification) -> list[str]:
-    """Why the certificate has its result, in plain language, most important first."""
+def _short(text: str, limit: int = 110) -> str:
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def result_reasons(
+    result: BranchResult,
+    counts: dict[str, int],
+    ver: BranchVerification,
+    review_files: dict[str, str] | None = None,
+) -> list[str]:
+    """Why the certificate has its result, in plain language, most important first: content to fix,
+    then what the check server could not check (not a conversion problem), then style findings."""
     out: list[str] = []
     if counts["error"]:
         out.append(f"{_n(counts['error'], 'file')} could not be read or parsed.")
@@ -169,31 +190,71 @@ def result_reasons(result: BranchResult, counts: dict[str, int], ver: BranchVeri
         out.append(f"{_n(n, 'file')} {_is(n)} not exact: changed beyond what the rules do.")
     if counts["review"]:
         n = counts["review"]
+        files = review_files or {}
+        listed = "; ".join(f"{path} ({_short(why)})" for path, why in list(files.items())[:5])
         out.append(
-            f"{_n(n, 'file')} {'has' if n == 1 else 'have'} findings a person must review (T2/T3); "
-            "the code behind each finding was left as it was. See Needs review."
+            f"{_n(n, 'file')} {'needs' if n == 1 else 'need'} a person: the rules found code they cannot convert "
+            f"with certainty and left it as it was{': ' + listed if listed else ''}. These count as Needs review "
+            "even though the file passes the exactness check."
         )
+    style: list[str] = []
+    env_checks: list[str] = []
     for c in ver.checks:
         title = c.title or c.name
-        if c.status == CheckStatus.FAILED:
-            k = c.counts()
-            if c.issues and not k["blocking"] and not k["migration"]:
-                profile = next((p.label for p in c.parts if p.name == "ansible-lint"), "ansible-lint")
-                out.append(
-                    f"{title} failed only on {_n(k['best-practice'], 'best-practice finding')} from {profile}: "
-                    "style rules, not 2.16 migration problems. Nothing else in this check failed."
-                )
-            else:
-                out.append(f"{title} failed. {c.summary}")
+        k = c.counts()
+        content = k["blocking"] + k["migration"]
+        if k["environment"]:
+            env_checks.append(title)
+        if c.status != CheckStatus.FAILED:
+            continue
+        if c.issues and not content:
+            profile = next((p.label for p in c.parts if p.name == "ansible-lint"), "ansible-lint")
+            style.append(
+                f"{title}: the only content findings are {_n(k['best-practice'], 'best-practice finding')} from "
+                f"{profile}: style rules, not 2.16 migration problems."
+            )
+        else:
+            failing = [
+                p.summary if p.summary.startswith(p.label) else f"{p.label}: {p.summary}"
+                for p in c.parts
+                if p.status == CheckStatus.FAILED
+            ]
+            out.append(f"{title} failed. " + (" ".join(failing) if failing else c.summary))
+    missing = sorted(
+        {
+            i.message.split()[1]
+            for c in ver.checks
+            for i in c.issues
+            if i.category == IssueCategory.ENVIRONMENT and i.message.startswith("collection ")
+        }
+    )
+    if env_checks:
+        what = (
+            f"collections {', '.join(missing)} are"
+            if len(missing) > 1
+            else (f"collection {missing[0]} is" if missing else "some required content is")
+        )
+        out.append(
+            f"Not checked: {what} not installed on the check server, so content that uses them could not be "
+            f"verified ({', '.join(env_checks)}). This is a server setup problem, not a conversion problem: install "
+            "them there (they are listed in collections/requirements.yml) or turn on 'Install required collections "
+            "before checks' in Settings."
+        )
+    out.extend(style)
     if result == BranchResult.INCOMPLETE:
         skipped = [c.title or c.name for c in ver.checks if c.status == CheckStatus.SKIPPED]
-        out.append("Everything that ran passed, but these checks did not run: " + ", ".join(skipped) + ".")
+        out.append("Everything that was checked passed, but these checks could not finish: " + ", ".join(skipped) + ".")
     if result == BranchResult.CERTIFIED:
         out.append("Every check passed and every Ansible file is exact.")
     return out
 
 
-_CAT_ORDER = {IssueCategory.BLOCKING: 0, IssueCategory.MIGRATION: 1, IssueCategory.BEST_PRACTICE: 2}
+_CAT_ORDER = {
+    IssueCategory.BLOCKING: 0,
+    IssueCategory.MIGRATION: 1,
+    IssueCategory.ENVIRONMENT: 2,
+    IssueCategory.BEST_PRACTICE: 3,
+}
 
 
 def check_views(checks: list[CheckResult]) -> list[dict[str, Any]]:

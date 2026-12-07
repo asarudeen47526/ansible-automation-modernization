@@ -20,7 +20,7 @@ function renderConnList() {
 async function loadSettings() {
   settings = await api("/api/settings");
   $("#target").value = settings.target; $("#level").value = settings.validation_level;
-  $("#autoRem").checked = settings.auto_remediation; $("#synVal").checked = settings.syntax_validation;
+  $("#autoRem").checked = settings.auto_remediation; $("#synVal").checked = settings.syntax_validation; $("#instColl").checked = settings.install_collections !== false;
   $("#engine").className = "pill " + (settings.engine_ready ? "s-ok" : "s-warn");
   $("#engine").textContent = settings.engine_ready ? "Ready" : "Not configured";
   $("#ver").textContent = `v${settings.version}`;
@@ -28,7 +28,7 @@ async function loadSettings() {
 }
 async function saveSettings() {
   try {
-    await api("/api/settings", {method: "PUT", json: {validation_level: $("#level").value, auto_remediation: $("#autoRem").checked, syntax_validation: $("#synVal").checked}});
+    await api("/api/settings", {method: "PUT", json: {validation_level: $("#level").value, auto_remediation: $("#autoRem").checked, syntax_validation: $("#synVal").checked, install_collections: $("#instColl").checked}});
     note("#setMsg", "ok", "Settings saved. They apply to new runs.");
   } catch (e) { note("#setMsg", "err", e.message); }
 }

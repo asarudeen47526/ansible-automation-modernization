@@ -39,6 +39,28 @@ FULL_DIFF_MAX = 1 << 20  # larger files show only the 3-line-context diff
 Fetcher = Callable[[Path], tuple[Path, dict[str, Any]]]
 
 
+def file_readiness(rows: list[dict[str, Any]], checks: list[Any]) -> dict[str, int]:
+    """Per Ansible file: ready for 2.16 = exact, nothing for a person to review, and no blocking or migration
+    finding from the 2.16 checks. Files touched only by a check-server problem count as not checked."""
+    ansible = {r["path"] for r in rows if r.get("verdict")}
+    content: set[str] = set()
+    env: set[str] = set()
+    for ch in checks:
+        for i in ch.issues:
+            if i.file in ansible and i.category.value in ("blocking", "migration"):
+                content.add(i.file)
+            elif i.file in ansible and i.category.value == "environment":
+                env.add(i.file)
+    review = {r["path"] for r in rows if r["status"] in ("review", "failed")}
+    exact = {r["path"] for r in rows if r.get("verdict") == "CERTIFIED"}
+    ready = (exact & ansible) - review - content - env
+    return {
+        "ready_files": len(ready),
+        "check_problem_files": len(content - review),
+        "not_checked_files": len(env - content - review),
+    }
+
+
 def check_summary(view: dict[str, Any]) -> dict[str, Any]:
     """A check as the Runs drawer shows it: parts, counts per category and the most frequent rules."""
     ch = view["check"]
@@ -308,6 +330,7 @@ def run_job(job: Job, fetch: Fetcher, cfg: JobConfig) -> None:
                 "pending_changes": sum(1 for r in rows for f in r["findings"] if f["message"].startswith(NOT_YET)),
                 "pending_files": sum(1 for r in rows if any(f["message"].startswith(NOT_YET) for f in r["findings"])),
                 "validated": True,
+                **file_readiness(rows, c.checks),
             }
         )
         (out / "results.json").write_text(

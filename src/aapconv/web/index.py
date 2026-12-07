@@ -327,8 +327,47 @@ CHECK_LABELS = {
 }
 
 
-_CAT_LABEL = {"blocking": "Blocking", "migration": "Migration", "best-practice": "Best practice"}
+_CAT_LABEL = {
+    "blocking": "Blocking",
+    "migration": "Migration",
+    "environment": "Not checked (server)",
+    "best-practice": "Best practice",
+}
 _CAT_ORDER = {k: n for n, k in enumerate(_CAT_LABEL)}
+
+
+def _from_issues(name: str, issues: list[Mapping[str, Any]], ok: str) -> dict[str, Any]:
+    """One check for one file from its categorised issues: content problems fail it; problems caused only
+    by the check server (a collection not installed) leave it 'not run'."""
+    issues = sorted(issues, key=lambda i: (_CAT_ORDER.get(str(i.get("category")), 9), int(i.get("line") or 0)))
+    env = [i for i in issues if i.get("category") == "environment"]
+    content = [i for i in issues if i.get("category") != "environment"]
+    excerpt = [
+        f"[{_CAT_LABEL.get(str(i.get('category')), '?')}] line {i.get('line') or '?'} "
+        f"{i.get('rule') or i.get('source')}: {i.get('message')}"
+        for i in issues[:50]
+    ]
+    if content:
+        n = {k: sum(1 for i in content if i.get("category") == k) for k in _CAT_LABEL if k != "environment"}
+        summary = (
+            f"{len(content)} finding(s) in this file: "
+            + ", ".join(f"{v} {_CAT_LABEL[k].lower()}" for k, v in n.items())
+            + "."
+        )
+        if n.get("best-practice") == len(content):
+            summary += " All are style rules of the lint profile, not 2.16 migration problems."
+        status = "failed"
+    elif env:
+        status, summary = "not-run", ""
+    else:
+        return {"name": name, "status": "passed", "summary": ok, "excerpt": []}
+    if env:
+        missing = sorted(
+            {str(i.get("message", "")).split()[1] for i in env if str(i.get("message", "")).startswith("collection ")}
+        )
+        what = f"collection {', '.join(missing)} not installed" if missing else "check environment problem"
+        summary += f" {len(env)} item(s) not checked: {what} on the check server (not a conversion problem)."
+    return {"name": name, "status": status, "summary": summary.strip(), "excerpt": excerpt}
 
 
 def file_checks(row: Mapping[str, Any], checks: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -354,67 +393,46 @@ def file_checks(row: Mapping[str, Any], checks: Iterable[Mapping[str, Any]]) -> 
         return [ln for ln in lines if any(ln.startswith(p + path + ":") for p in prefixes)]
 
     load = by.get("loads-under-2.16")
-    details = list(load.get("details", [])) if load else []
-    if not load or load["status"] == "not-run":
+    mods = by.get("modules-and-arguments")
+    if load is None or (load["status"] == "not-run" and not load.get("issues")):
         why = load["summary"] if load else "Not run."
         out.append({"name": "syntax-check", "status": "not-run", "summary": why, "excerpt": []})
         out.append({"name": "ansible-lint", "status": "not-run", "summary": why, "excerpt": []})
-    else:
+    elif "issues" in load:
+        issues = [i for i in load["issues"] if i.get("file") == path]
+        glob_env = [i for i in load["issues"] if i.get("source") == "collection-install"]
+        syn = [i for i in issues if i.get("source") in ("syntax-check", "list-tasks")] + glob_env
+        ok = (
+            "This playbook passes syntax-check and list-tasks."
+            if row.get("kind") == "play"
+            else "No problem reported for this file (checked through the playbooks that use it)."
+        )
+        out.append(_from_issues("syntax-check", syn, ok))
+        lint = [i for i in issues if i.get("source") == "ansible-lint"]
+        out.append(_from_issues("ansible-lint", lint, "No findings in this file."))
+    else:  # older runs: only the text details
+        details = list(load.get("details", []))
         global_fail = [d for d in details if d.startswith("ansible-galaxy")]
-        syn = [d for d in details if ("--syntax-check" in d or "--list-tasks" in d) and d.startswith(path + ":")]
-        bad = syn + global_fail
+        syn_d = [d for d in details if ("--syntax-check" in d or "--list-tasks" in d) and d.startswith(path + ":")]
+        bad = syn_d + global_fail
         out.append(
             {
                 "name": "syntax-check",
                 "status": "failed" if bad else "passed",
-                "summary": (
-                    f"{len(bad)} problem(s) for this file."
-                    if bad
-                    else (
-                        "This playbook passes syntax-check and list-tasks."
-                        if row.get("kind") == "play"
-                        else "No problem reported for this file (checked through the playbooks that use it)."
-                    )
-                ),
+                "summary": f"{len(bad)} problem(s) for this file." if bad else "No problem reported for this file.",
                 "excerpt": bad[:50],
             }
         )
-        lint_all = [d for d in details if d.startswith("ansible-lint could not run")]
-        issues = [i for i in load.get("issues", []) if i.get("source") == "ansible-lint" and i.get("file") == path]
-        if issues and not lint_all:
-            issues.sort(key=lambda i: (_CAT_ORDER.get(str(i.get("category")), 9), int(i.get("line") or 0)))
-            n = {k: sum(1 for i in issues if i.get("category") == k) for k in _CAT_LABEL}
-            out.append(
-                {
-                    "name": "ansible-lint",
-                    "status": "failed",
-                    "summary": f"{len(issues)} finding(s) in this file: "
-                    + ", ".join(f"{v} {_CAT_LABEL[k].lower()}" for k, v in n.items())
-                    + "."
-                    + (
-                        " All are style rules of the lint profile, not 2.16 migration problems."
-                        if n["best-practice"] == len(issues)
-                        else ""
-                    ),
-                    "excerpt": [
-                        f"[{_CAT_LABEL.get(str(i.get('category')), '?')}] line {i.get('line') or '?'} "
-                        f"{i.get('rule')}: {i.get('message')}"
-                        for i in issues[:50]
-                    ],
-                }
-            )
-        else:
-            lint = mine(details, "lint: ") + lint_all
-            out.append(
-                {
-                    "name": "ansible-lint",
-                    "status": "failed" if lint else "passed",
-                    "summary": f"{len(lint)} finding(s) in this file." if lint else "No findings in this file.",
-                    "excerpt": lint[:50],
-                }
-            )
-    mods = by.get("modules-and-arguments")
-    if not mods or mods["status"] == "not-run":
+        lint_d = mine(details, "lint: ") + [d for d in details if d.startswith("ansible-lint could not run")]
+        out.append(
+            {
+                "name": "ansible-lint",
+                "status": "failed" if lint_d else "passed",
+                "summary": f"{len(lint_d)} finding(s) in this file." if lint_d else "No findings in this file.",
+                "excerpt": lint_d[:50],
+            }
+        )
+    if mods is None or (mods["status"] == "not-run" and not mods.get("issues")):
         out.append(
             {
                 "name": "modules-and-arguments",
@@ -422,6 +440,11 @@ def file_checks(row: Mapping[str, Any], checks: Iterable[Mapping[str, Any]]) -> 
                 "summary": mods["summary"] if mods else "Not run.",
                 "excerpt": [],
             }
+        )
+    elif "issues" in mods:
+        mine_i = [i for i in mods["issues"] if i.get("file") == path or not i.get("file")]
+        out.append(
+            _from_issues("modules-and-arguments", mine_i, "Every module, option and plugin in this file resolves.")
         )
     else:
         m = mine(mods.get("details", []), "") + [d for d in mods.get("details", []) if d.startswith("ansible-doc")]

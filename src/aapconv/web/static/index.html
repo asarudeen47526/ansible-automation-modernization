@@ -256,6 +256,7 @@
           <option value="safety">Safety</option><option value="moderate">Moderate</option><option value="basic">Basic</option><option value="min">Minimal</option></select>
         <label class="chk"><input type="checkbox" id="autoRem"> Optional rule R4: convert with_items to loop</label>
         <label class="chk"><input type="checkbox" id="synVal"> Run static load checks in the local 2.16 toolchain (syntax-check, list-tasks, ansible-lint, ansible-doc)</label>
+        <label class="chk"><input type="checkbox" id="instColl"> Install required collections before checks (from collections/requirements.yml into a temporary folder; needs access to Galaxy or your Automation Hub). Without it, content that uses a collection not installed on this server is reported as <b>Not checked (server)</b>, not as a failure.</label>
         <div class="row" style="margin-top:16px"><button class="btn primary" onclick="saveSettings()">Save settings</button></div>
         <div id="setMsg"></div>
         <h3 style="margin-top:20px">System</h3>

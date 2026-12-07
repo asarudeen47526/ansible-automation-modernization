@@ -177,6 +177,7 @@ class IssueCategory(StrEnum):
     BLOCKING = "blocking"  # the content will not load or run under 2.16 (syntax error, unknown module ...)
     MIGRATION = "migration"  # 2.16 deprecations and migration rules (FQCN, deprecated syntax ...)
     BEST_PRACTICE = "best-practice"  # style and best-practice rules of the chosen ansible-lint profile
+    ENVIRONMENT = "environment"  # the check server lacks something (a collection): not a content problem
 
 
 class CheckPart(Model):

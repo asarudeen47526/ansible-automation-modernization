@@ -27,7 +27,7 @@ from ..rules.r5_collections import REQUIREMENTS_PATH
 from ..rules.routing import RoutingTable
 from ..yamlio import DataLoadError, load_data
 from .aap import AapClient, AapError
-from .ee import load_checks
+from .ee import installed_collections, load_checks
 from .equivalence import verify_file
 from .modules import check_modules, collect_usage
 from .runner import CommandRunner, ContainerRunner, LocalRunner
@@ -226,7 +226,12 @@ def verify_branch(
                 p = tree / f.path
                 if p.is_file():
                     files.append((f.path, p.read_text(encoding="utf-8"), f.kind))
-            checks.append(check_modules(collect_usage(files), runner, tree, scan.custom_modules, settings.ee.timeout))
+            installed = installed_collections(runner, tree, settings.ee.timeout)
+            checks.append(
+                check_modules(
+                    collect_usage(files), runner, tree, scan.custom_modules, settings.ee.timeout, installed=installed
+                )
+            )
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

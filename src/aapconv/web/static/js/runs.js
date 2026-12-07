@@ -43,7 +43,7 @@ function makeRunsPage(cfg) {
         <td class="nowrap sub">${fmtTime(j.created)}</td><td class="sub">${j.summary?.duration_sec != null ? j.summary.duration_sec + "s" : "–"}</td></tr>`).join("")}</tbody></table>`
       : `<div class="empty">${cfg.empty}</div>`;
   }
-  const testResult = s => s.result === "CERTIFIED" ? "PASSED" : s.result === "INCOMPLETE" ? "PASSED (checks not run)" : "NEEDS WORK";
+  const testResult = s => s.result === "CERTIFIED" ? "PASSED" : s.result === "INCOMPLETE" ? "INCOMPLETE (not everything could be checked)" : "NEEDS WORK";
 
   async function enter(p) {
     await Promise.all([loadJobs(), loadConnectors().catch(() => {})]);
@@ -262,7 +262,7 @@ function makeRunsPage(cfg) {
       ${s.type === "scm" ? `${esc(SCM[s.scm] || s.scm)} · ${esc(s.repo_url)} · branch <b>${esc(s.branch)}</b>${s.commit ? ` @ <code>${esc(s.commit.slice(0, 10))}</code>` : ""}` : `Upload · ${esc(s.filename || "")}`}
       <span class="dot">·</span>LOB ${esc(s.lob || "UNASSIGNED")}`;
   }
-  const CAT_LABEL = {blocking: "Blocking", migration: "Migration", "best-practice": "Best practice"};
+  const CAT_LABEL = {blocking: "Blocking", migration: "Migration", environment: "Not checked (server)", "best-practice": "Best practice"};
   /** One verification check: what it proves, each step, and the problems grouped by category and rule. */
   function checkCard(c, reportUrl) {
     const counts = c.counts || {}, total = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -294,16 +294,28 @@ function makeRunsPage(cfg) {
       else if (j.status === "queued") h += `<div class="hint">Waiting for a free worker…</div>`;
       return h;
     }
-    const val = s.ansible_files ? `${s.certified}/${s.ansible_files}` : "–";
+    const of = n => s.ansible_files ? `${n ?? 0}/${s.ansible_files}` : "–";
+    const hasReady = s.ready_files !== undefined;  // older runs have no per-file readiness
+    // Ready / Need a person / Fail a 2.16 check / Not checked are exclusive: together they are every Ansible file.
     const kpis = j.mode === "test"
-      ? [["Ansible files", s.ansible_files], ["Pass", val], ["Still need conversion", s.pending_files], ["Pending rule changes", s.pending_changes], ["Needs review", sc.review], ["Failed", sc.failed]]
-      : [["Ansible files", s.ansible_files], ["Rule changes", s.auto_changes], ["Certified", val], ["Converted", sc.converted], ["Needs review", sc.review], ["Failed", sc.failed]];
-    h += `<div class="kpis k3">${kpis.map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${esc(v ?? 0)}</div></div>`).join("")}</div>`;
+      ? [["Ready for 2.16", hasReady ? of(s.ready_files) : "–", "Exact, nothing to review, and no blocking or migration finding from the 2.16 checks"],
+         ["Exact (no extra changes)", of(s.certified), "Equal to the original plus the rule changes, compared as data. This alone does not mean ready."],
+         ["Still need conversion", s.pending_files, `${s.pending_changes || 0} rule change(s) still pending`],
+         ["Need a person", sc.review, "Findings (T2/T3) the rules could not convert with certainty"],
+         ["Fail a 2.16 check", hasReady ? s.check_problem_files : "–", "Blocking or migration findings from syntax-check, ansible-lint or ansible-doc"],
+         ["Not checked (server)", hasReady ? s.not_checked_files : "–", "A collection they use is not installed on the check server"]]
+      : [["Rule changes", s.auto_changes, `${sc.converted || 0} file(s) converted`],
+         ["Ready for 2.16", hasReady ? of(s.ready_files) : "–", "Exact, nothing to review, and no blocking or migration finding from the 2.16 checks"],
+         ["Exact (no extra changes)", of(s.certified), "Equal to the original plus the rule changes, compared as data. This alone does not mean ready."],
+         ["Need a person", sc.review, "Findings (T2/T3) the rules could not convert with certainty"],
+         ["Fail a 2.16 check", hasReady ? s.check_problem_files : "–", "Blocking or migration findings from syntax-check, ansible-lint or ansible-doc"],
+         ["Not checked (server)", hasReady ? s.not_checked_files : "–", "A collection they use is not installed on the check server"]];
+    h += `<div class="kpis k3">${kpis.map(([l, v, t]) => `<div class="kpi" title="${esc(t)}"><div class="l">${l}</div><div class="v">${esc(v ?? 0)}</div><div class="kpi-t">${esc(t)}</div></div>`).join("")}</div>`;
     h += `<div class="row">${j.mode === "test" ? "Result" : "Certificate"} <span class="pill ${RESULT[s.result] || ""}">${esc(j.mode === "test" ? testResult(s) : s.result || "")}</span>
       <span class="grow"></span><a class="btn primary" href="/?job=${encodeURIComponent(j.id)}" data-link>Open files in Conversions →</a></div>`;
     if ((s.reasons || []).length) h += `<div class="why"><div class="why-h">Why this result</div><ul>${s.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>`;
     (s.checks || []).forEach(c => { h += checkCard(c, art("report.html")); });
-    if (s.result === "INCOMPLETE") h += `<div class="note warn"><b>Static equivalence passed, but some checks were not run.</b> Enable the 2.16 load checks in Settings (needs ansible-core 2.16 and ansible-lint on this server).</div>`;
+    if (s.result === "INCOMPLETE") h += `<div class="note warn"><b>Nothing wrong was found, but not everything could be checked.</b> See <b>Why this result</b>: either the 2.16 load checks are off (Settings), or the check server is missing collections the content uses.</div>`;
     if (j.mode === "test") {
       h += s.pending_files
         ? `<div class="note warn"><b>${esc(s.pending_files)} file(s) are not fully converted.</b> Each pending change is listed as a finding (“Not yet converted: …”) on its line. Run a conversion to apply them, or fix them by hand.</div>`

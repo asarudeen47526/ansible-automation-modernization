@@ -39,7 +39,54 @@ CATEGORY_LABEL = {
     IssueCategory.BLOCKING: "Blocking",
     IssueCategory.MIGRATION: "Migration",
     IssueCategory.BEST_PRACTICE: "Best practice",
+    IssueCategory.ENVIRONMENT: "Check environment",
 }
+ENV_RULE = "collection-not-installed"
+# a fully qualified name in an error message: 'namespace.collection.name'
+_FQCN_IN = re.compile(
+    r"(?:couldn't resolve module/action|module|filter|test|lookup|plugin) "
+    r"'([A-Za-z0-9_]+\.[A-Za-z0-9_]+)\.[A-Za-z0-9_.]+'"
+)
+
+
+def installed_collections(runner: CommandRunner, cwd: Path, timeout: int) -> set[str] | None:
+    """Collections the check environment can load (``ansible-galaxy collection list``; static, no network).
+    None when it cannot be determined: then nothing is reclassified."""
+    r = runner.run(["ansible-galaxy", "collection", "list", "--format", "json"], cwd, timeout)
+    start = r.stdout.find("{")
+    if r.rc != 0 or start < 0:
+        return None
+    try:
+        data = json.loads(r.stdout[start:])
+    except json.JSONDecodeError:
+        return None
+    names: set[str] = set()
+    for found in data.values() if isinstance(data, dict) else []:
+        if isinstance(found, dict):
+            names.update(str(k) for k in found)
+    return names
+
+
+def mark_environment(issue: CheckIssue, installed: set[str] | None) -> bool:
+    """Re-categorise a problem caused by a collection that is not installed in the check environment."""
+    if installed is None or issue.category == IssueCategory.ENVIRONMENT:
+        return issue.category == IssueCategory.ENVIRONMENT
+    m = _FQCN_IN.search(issue.message)
+    if not m or m.group(1) == "ansible.builtin" or m.group(1) in installed:
+        return False
+    issue.category = IssueCategory.ENVIRONMENT
+    issue.message = f"collection {m.group(1)} is not installed in the check environment ({issue.message})"
+    issue.rule = ENV_RULE
+    return True
+
+
+def missing_collections(issues: Sequence[CheckIssue]) -> list[str]:
+    out = {
+        m.group(1)
+        for i in issues
+        if i.category == IssueCategory.ENVIRONMENT and (m := re.match(r"collection (\S+) is not installed", i.message))
+    }
+    return sorted(out)
 
 
 def lint_category(rule: str) -> IssueCategory:
@@ -109,12 +156,35 @@ def lint_violations(stdout: str) -> list[str]:
 _ERR_AT = re.compile(r"The error appears to be in '([^']+)': line (\d+)")
 
 
-def _playbook_issue(pb: str, flag: str, r: CommandResult) -> CheckIssue:
-    text = _tail(r)
+def _relative(file: str, workdir: Path) -> str:
+    for root in (str(workdir).replace("\\", "/").rstrip("/") + "/", "/work/"):
+        if file.replace("\\", "/").startswith(root):
+            return file.replace("\\", "/")[len(root) :]
+    return file
+
+
+def _error_text(r: CommandResult) -> str:
+    """The ``ERROR!`` paragraph of ansible output (the real reason), else the last lines."""
+    lines = (r.stderr or r.stdout or "").splitlines()
+    for n, ln in enumerate(lines):
+        if ln.startswith("ERROR!"):
+            para = [ln[len("ERROR!") :].strip()]
+            for nxt in lines[n + 1 :]:
+                if not nxt.strip():
+                    break
+                para.append(nxt.strip())
+            return " ".join(para)[:500]
+    return _tail(r)
+
+
+def _playbook_issue(pb: str, flag: str, r: CommandResult, workdir: Path) -> CheckIssue:
     m = _ERR_AT.search(r.stderr or r.stdout or "")
     file, line = (pb, 0)
     if m:
-        file, line = m.group(1), int(m.group(2))
+        file, line = _relative(m.group(1), workdir), int(m.group(2))
+    text = _error_text(r)
+    if file != pb:
+        text += f" (while loading {pb})"
     return CheckIssue(
         source=flag.lstrip("-"),
         category=IssueCategory.BLOCKING,
@@ -139,6 +209,17 @@ def lint_summary(issues: Sequence[CheckIssue], profile: str) -> str:
         f"{c[IssueCategory.BLOCKING]} blocking, {c[IssueCategory.MIGRATION]} migration, "
         f"{c[IssueCategory.BEST_PRACTICE]} best practice."
     )
+
+
+def _status(content: int, env: int) -> CheckStatus:
+    if content:
+        return CheckStatus.FAILED
+    return CheckStatus.SKIPPED if env else CheckStatus.PASSED
+
+
+def _env_note(issues: Sequence[CheckIssue]) -> str:
+    missing = missing_collections(issues)
+    return f"not installed here: {', '.join(missing)}" if missing else "check environment problem"
 
 
 def load_checks(
@@ -167,39 +248,51 @@ def load_checks(
             issues.append(
                 CheckIssue(
                     source="collection-install",
-                    category=IssueCategory.BLOCKING,
+                    category=IssueCategory.ENVIRONMENT,
                     file="collections/requirements.yml",
-                    message=_tail(r),
+                    rule="collection-install",
+                    message=f"ansible-galaxy could not install the required collections: {_tail(r)}",
                 )
             )
         parts.append(
             CheckPart(
                 name="collection-install",
                 label="Collections install",
-                status=CheckStatus.PASSED if ok else CheckStatus.FAILED,
-                summary="collections/requirements.yml installs." if ok else "ansible-galaxy could not install them.",
+                status=CheckStatus.PASSED if ok else CheckStatus.SKIPPED,
+                summary="collections/requirements.yml installs."
+                if ok
+                else "ansible-galaxy could not install them (network or Automation Hub access?).",
             )
         )
+    installed = installed_collections(runner, workdir, timeout)
 
     for flag, label in (("--syntax-check", "Syntax check"), ("--list-tasks", "List tasks")):
-        bad = 0
+        bad: list[CheckIssue] = []
+        env: list[CheckIssue] = []
         for pb in playbooks:
             r = runner.run(["ansible-playbook", flag, "-i", "localhost,", pb], workdir, timeout)
             if r.rc != 0:
-                bad += 1
-                details.append(f"{pb}: ansible-playbook {flag} failed: {_tail(r)}")
-                issues.append(_playbook_issue(pb, flag, r))
+                issue = _playbook_issue(pb, flag, r, workdir)
+                details.append(f"{pb}: ansible-playbook {flag} failed: {issue.message}")
+                (env if mark_environment(issue, installed) else bad).append(issue)
+                issues.append(issue)
         n = len(playbooks)
+        if not n:
+            summary = "No playbooks in this repository (task files are checked through ansible-lint)."
+        else:
+            summary = f"{n - len(bad) - len(env)} of {_plural(n, 'playbook')} pass."
+            if bad:
+                summary += f" {len(bad)} fail."
+            if env:
+                summary += f" {len(env)} could not be checked ({_env_note(env)})."
         parts.append(
             CheckPart(
                 name=flag.lstrip("-"),
                 label=label,
-                status=CheckStatus.FAILED if bad else CheckStatus.PASSED,
-                summary=f"{n - bad} of {_plural(n, 'playbook')} pass."
-                if n
-                else "No playbooks in this repository (task files are checked through ansible-lint).",
+                status=_status(len(bad), len(env)),
+                summary=summary,
                 total=n,
-                failed=bad,
+                failed=len(bad),
             )
         )
 
@@ -222,20 +315,32 @@ def load_checks(
             name="ansible-lint", label="ansible-lint", status=CheckStatus.FAILED, summary="ansible-lint could not run."
         )
     else:
+        for i in found:
+            i.file = _relative(i.file, workdir)
+            mark_environment(i, installed)
         details.extend(f"lint: {i.file or '?'}:{i.line} {i.rule}: {i.message}" for i in found[:200])
         issues.extend(found[:2000])
+        content = [i for i in found if i.category != IssueCategory.ENVIRONMENT]
+        env_lint = [i for i in found if i.category == IssueCategory.ENVIRONMENT]
+        summary = lint_summary(content, lint_profile)
+        if env_lint:
+            summary += f" {_plural(len(env_lint), 'file')} could not be linted fully ({_env_note(env_lint)})."
         lint_part = CheckPart(
             name="ansible-lint",
             label=f"ansible-lint ({lint_profile} profile)",
-            status=CheckStatus.FAILED if found else CheckStatus.PASSED,
-            summary=lint_summary(found, lint_profile),
+            status=_status(len(content), len(env_lint)),
+            summary=summary,
             total=None,
-            failed=len(found),
+            failed=len(content),
         )
     parts.append(lint_part)
 
-    failed = any(p.status == CheckStatus.FAILED for p in parts)
-    status = CheckStatus.FAILED if failed else CheckStatus.PASSED
+    if any(p.status == CheckStatus.FAILED for p in parts):
+        status = CheckStatus.FAILED
+    elif any(p.status == CheckStatus.SKIPPED for p in parts):
+        status = CheckStatus.SKIPPED
+    else:
+        status = CheckStatus.PASSED
     return CheckResult(
         name=NAME,
         status=status,
@@ -247,30 +352,32 @@ def load_checks(
 
 
 def _summary(parts: Sequence[CheckPart], issues: Sequence[CheckIssue], profile: str) -> str:
-    """One readable sentence: what passed, what failed and how much of it matters for 2.16."""
+    """Readable sentences: what passed, what failed, and how much of it matters for 2.16."""
     by = {p.name: p for p in parts}
     out = []
     syn, lst = by.get("syntax-check"), by.get("list-tasks")
+    env = [i for i in issues if i.category == IssueCategory.ENVIRONMENT]
     if syn and lst and syn.total:
-        if not syn.failed and not lst.failed:
+        if syn.status == lst.status == CheckStatus.PASSED:
             out.append(
                 f"All {_plural(syn.total, 'playbook')} load under ansible-core 2.16 (syntax-check and list-tasks)."
             )
         else:
-            out.append(
-                f"Playbooks: {syn.total - (syn.failed or 0)} of {syn.total} pass syntax-check, "
-                f"{(lst.total or 0) - (lst.failed or 0)} of {lst.total} pass list-tasks."
-            )
-    inst = by.get("collection-install")
-    if inst and inst.status == CheckStatus.FAILED:
-        out.append("Collections from collections/requirements.yml could not be installed.")
+            out.append(f"Syntax check: {syn.summary} List tasks: {lst.summary}")
     lint = by.get("ansible-lint")
     if lint:
         out.append(lint.summary)
-        lint_issues_ = [i for i in issues if i.source == "ansible-lint"]
-        if lint_issues_ and all(i.category == IssueCategory.BEST_PRACTICE for i in lint_issues_):
+        content = [i for i in issues if i.source == "ansible-lint" and i.category != IssueCategory.ENVIRONMENT]
+        if content and all(i.category == IssueCategory.BEST_PRACTICE for i in content):
             out.append(
                 f"These are style rules of the '{profile}' profile, not migration problems; "
                 "choose a lighter profile in Settings if they should not block certification."
             )
-    return " ".join(out)
+    if env:
+        missing = missing_collections(env)
+        what = f"Collections not installed in the check environment: {', '.join(missing)}." if missing else ""
+        inst = by.get("collection-install")
+        if inst and inst.status != CheckStatus.PASSED:
+            what = "The required collections could not be installed. " + what
+        out.append(f"{what} Content that uses them could not be checked; this is not a conversion problem.")
+    return " ".join(x.strip() for x in out if x.strip())

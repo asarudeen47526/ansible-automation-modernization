@@ -45,7 +45,12 @@ ARTIFACTS = {
     "migration.patch": "text/x-diff",
 }
 PROFILES = ("min", "basic", "moderate", "safety", "shared", "production")
-DEFAULT_SETTINGS = {"validation_level": "production", "auto_remediation": False, "syntax_validation": True}
+DEFAULT_SETTINGS = {
+    "validation_level": "production",
+    "auto_remediation": False,
+    "syntax_validation": True,
+    "install_collections": True,
+}
 TOOLS = ("ansible-playbook", "ansible-doc", "ansible-lint")
 # Pages of the single-page UI; each serves index.html and the browser shows the page from the path.
 PAGES = ("/", "/coverage", "/runs", "/test", "/rules", "/architecture", "/settings")
@@ -127,7 +132,8 @@ def job_config(mode: str) -> JobConfig:
     if ui["auto_remediation"] and "R4" not in settings.optional_rules:
         settings.optional_rules.append("R4")
     settings.ee.lint_profile = ui["validation_level"]
-    settings.ee.galaxy_install = False
+    # install collections/requirements.yml into the temporary check tree (needs Galaxy or Automation Hub)
+    settings.ee.galaxy_install = bool(ui["install_collections"])
     runner = LocalRunner() if ui["syntax_validation"] and tools_ready() else None
     return JobConfig(settings=settings, routing=routing, runner=runner, mode=mode)
 
@@ -136,6 +142,7 @@ class SettingsIn(BaseModel):
     validation_level: str
     auto_remediation: bool
     syntax_validation: bool
+    install_collections: bool = True
 
 
 class ConnectorIn(BaseModel):

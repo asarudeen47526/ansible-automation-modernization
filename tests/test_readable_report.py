@@ -64,7 +64,7 @@ def test_style_only_lint_is_explained(tmp_path: Path) -> None:
     assert "All 1 playbook load under ansible-core 2.16" in res.summary
     assert "3 findings in 2 files: 0 blocking, 0 migration, 3 best practice" in res.summary
     assert "not migration problems" in res.summary
-    assert res.counts() == {"blocking": 0, "migration": 0, "best-practice": 3}
+    assert res.counts() == {"blocking": 0, "migration": 0, "best-practice": 3, "environment": 0}
     # the older text details are kept for older readers
     assert "lint: a.yml:3 name[missing]: msg name[missing]" in res.details
 
@@ -82,7 +82,7 @@ def test_blocking_syntax_error_points_at_the_file(tmp_path: Path) -> None:
     syn = [i for i in res.issues if i.source == "syntax-check"]
     assert syn and syn[0].category == IssueCategory.BLOCKING
     assert syn[0].file == "/w/roles/x/tasks/main.yml" and syn[0].line == 7
-    assert "0 of 1 pass syntax-check" in res.summary
+    assert "Syntax check: 0 of 1 playbook pass. 1 fail." in res.summary
     assert "not migration problems" not in res.summary  # a migration finding is present
 
 
@@ -117,7 +117,7 @@ def test_check_views_and_reasons() -> None:
         ),
     ]
     (v,) = check_views([_check(issues)])
-    assert v["counts"] == {"blocking": 1, "migration": 0, "best-practice": 2}
+    assert v["counts"] == {"blocking": 1, "migration": 0, "best-practice": 2, "environment": 0}
     assert v["rules"][0] == {"rule": "name[missing]", "category": "best-practice", "count": 2, "files": 2}
     assert v["issues"][0].category == IssueCategory.BLOCKING  # most important first
 
@@ -125,8 +125,8 @@ def test_check_views_and_reasons() -> None:
     ver = BranchVerification(repo="r", branch="b", target_commit=None, checks=[_check(issues[:2])])
     reasons = result_reasons(BranchResult.REVIEW, counts, ver)
     assert reasons == [
-        "Loads under ansible-core 2.16 failed only on 2 best-practice findings from ansible-lint: "
-        "style rules, not 2.16 migration problems. Nothing else in this check failed."
+        "Loads under ansible-core 2.16: the only content findings are 2 best-practice findings from "
+        "ansible-lint: style rules, not 2.16 migration problems."
     ]
     ok = BranchVerification(repo="r", branch="b", target_commit=None, checks=[])
     assert result_reasons(BranchResult.CERTIFIED, counts, ok) == ["Every check passed and every Ansible file is exact."]
@@ -170,3 +170,118 @@ def test_certificate_html_explains_the_result(tmp_path: Path) -> None:
     assert "Why this result" in html and "only best-practice findings (1)." in html
     assert "Loads under ansible-core 2.16" in html and "Best practice: <b>1</b>" in html
     assert "<code>name[missing]</code>" in html and "All tasks should be named" in html
+
+
+class EnvRunner(Runner):
+    """community.mysql is used but not installed on the check server; 'docker' is a real content problem."""
+
+    def run(self, argv: Sequence[str], cwd: Path, timeout: int, network: bool = False) -> CommandResult:
+        if argv[:3] == ["ansible-galaxy", "collection", "list"]:
+            return CommandResult(0, json.dumps({"/c": {"ansible.posix": {"version": "1"}}}), "")
+        if argv[0] == "ansible-playbook" and argv[-1] == "db.yml":
+            return CommandResult(
+                4,
+                "",
+                "ERROR! couldn't resolve module/action 'community.mysql.mysql_db'. This often indicates a misspelling,"
+                "\nmissing collection, or incorrect module path.\n\nThe error appears to be in "
+                f"'{cwd}/playbooks/db.yml': line 10, column 7, but may\n\nThe offending line appears to be:\n",
+            )
+        if argv[0] == "ansible-playbook" and argv[-1] == "docker.yml":
+            return CommandResult(4, "", "ERROR! couldn't resolve module/action 'docker'. This often ...\n")
+        return super().run(argv, cwd, timeout, network)
+
+
+def test_missing_collection_is_an_environment_problem(tmp_path: Path) -> None:
+    lint = _lint(("name[missing]", "a.yml", 1))
+    res = load_checks(
+        tmp_path, ["db.yml", "docker.yml", "ok.yml"], EnvRunner(lint), galaxy_install=False,
+        lint_profile="production", timeout=5,
+    )  # fmt: skip
+    env = [i for i in res.issues if i.category == IssueCategory.ENVIRONMENT]
+    assert {i.source for i in env} == {"syntax-check", "list-tasks"}
+    assert env[0].file == "playbooks/db.yml" and env[0].line == 10  # relative, not /tmp/.../tree
+    assert env[0].message.startswith("collection community.mysql is not installed in the check environment")
+    assert "(while loading db.yml)" in env[0].message
+    docker = [i for i in res.issues if "'docker'" in i.message]
+    assert docker and all(i.category == IssueCategory.BLOCKING for i in docker)  # content, not environment
+    syn = next(p for p in res.parts if p.name == "syntax-check")
+    assert syn.status == CheckStatus.FAILED and syn.failed == 1
+    assert syn.summary == "1 of 3 playbooks pass. 1 fail. 1 could not be checked (not installed here: community.mysql)."
+    assert "not a conversion problem" in res.summary
+
+
+def test_environment_only_is_not_a_failure(tmp_path: Path) -> None:
+    res = load_checks(tmp_path, ["db.yml"], EnvRunner("[]"), galaxy_install=False, lint_profile="production", timeout=5)
+    assert res.status == CheckStatus.SKIPPED  # could not finish; nothing wrong was found in the content
+    assert "Collections not installed in the check environment: community.mysql." in res.summary
+
+
+def test_modules_missing_collection_is_environment(tmp_path: Path) -> None:
+    from aapconv.models import FileKind
+    from aapconv.verify.modules import check_modules, collect_usage
+
+    text = "- hosts: all\n  tasks:\n    - community.mysql.mysql_db:\n        name: x\n    - docker:\n        name: y\n"
+    usage = collect_usage([("site.yml", text, FileKind.PLAY)])
+
+    class DocRunner:
+        def run(self, argv: Sequence[str], cwd: Path, timeout: int, network: bool = False) -> CommandResult:
+            return CommandResult(0, "{}", "")
+
+    res = check_modules(usage, DocRunner(), tmp_path, [], 5, installed={"ansible.posix"})
+    cats = {i.message.split("'")[1] if "'" in i.message else i.message: i.category for i in res.issues}
+    assert res.status == CheckStatus.FAILED  # 'docker' is a real problem
+    assert any(c == IssueCategory.ENVIRONMENT for c in cats.values())
+    assert "1 module/plugin name(s) do not resolve" in res.summary
+    assert "could not be checked: collections not installed in the check environment (community.mysql)" in res.summary
+
+
+def _issue(cat: IssueCategory, file: str, msg: str = "m") -> CheckIssue:
+    return CheckIssue(source="syntax-check", category=cat, file=file, rule="r", message=msg)
+
+
+def test_file_readiness_buckets_add_up() -> None:
+    from aapconv.web.jobs import file_readiness
+
+    rows = [
+        {"path": p, "status": st, "verdict": "CERTIFIED"}
+        for p, st in (
+            ("ok.yml", "unchanged"),
+            ("rev.yml", "review"),
+            ("bad.yml", "converted"),
+            ("env.yml", "unchanged"),
+        )
+    ] + [{"path": "README.md", "status": "unchanged", "verdict": None}]
+    checks = [
+        _check(
+            [
+                _issue(IssueCategory.BLOCKING, "bad.yml"),
+                _issue(IssueCategory.BLOCKING, "rev.yml"),  # already counted as needing a person
+                _issue(IssueCategory.ENVIRONMENT, "env.yml", "collection community.mysql is not installed"),
+                _issue(IssueCategory.BEST_PRACTICE, "ok.yml"),  # style only: still ready
+            ]
+        )
+    ]
+    r = file_readiness(rows, checks)
+    assert r == {"ready_files": 1, "check_problem_files": 1, "not_checked_files": 1}
+
+
+def test_reasons_separate_server_problems_from_content() -> None:
+    env = CheckIssue(
+        source="ansible-doc", category=IssueCategory.ENVIRONMENT, file="db.yml", rule="collection-not-installed",
+        message="collection community.mysql is not installed in the check environment (module ...)",
+    )  # fmt: skip
+    check = CheckResult(
+        name="modules-and-arguments", title="Modules and arguments resolve", status=CheckStatus.SKIPPED,
+        summary="s", issues=[env],
+    )  # fmt: skip
+    ver = BranchVerification(repo="r", branch="b", target_commit=None, checks=[check])
+    counts = {"error": 0, "not_certified": 0, "review": 1}
+    reasons = result_reasons(BranchResult.REVIEW, counts, ver, {"docker.yml": "R6: Module 'docker' is not ..."})
+    assert reasons[0].startswith("1 file needs a person") and "docker.yml (R6: Module 'docker'" in reasons[0]
+    assert reasons[1].startswith("Not checked: collection community.mysql is not installed on the check server")
+    assert "not a conversion problem" in reasons[1]
+    items = check_review_items(check)
+    assert items == [
+        "[Modules and arguments resolve · environment] collection community.mysql is not installed on the check "
+        "server: 1 item not checked"
+    ]

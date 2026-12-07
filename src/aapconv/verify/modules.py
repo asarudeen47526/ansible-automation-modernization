@@ -16,6 +16,7 @@ from jinja2 import nodes
 from ..models import TASK_FILE_KINDS, CheckIssue, CheckResult, CheckStatus, FileKind, IssueCategory
 from ..rules.ansible import CONDITIONAL_KEYS, Action, iter_strings, iter_tasks, line_of, task_action
 from ..yamlio import Document, YamlLoadError
+from .ee import mark_environment, missing_collections
 from .runner import CommandRunner
 
 NAME = "modules-and-arguments"
@@ -118,7 +119,12 @@ def _module_docs(runner: CommandRunner, cwd: Path, names: Sequence[str], timeout
 
 
 def check_modules(
-    usage: Usage, runner: CommandRunner, cwd: Path, custom_modules: Iterable[str], timeout: int
+    usage: Usage,
+    runner: CommandRunner,
+    cwd: Path,
+    custom_modules: Iterable[str],
+    timeout: int,
+    installed: set[str] | None = None,
 ) -> CheckResult:
     details: list[str] = []
     custom = set(custom_modules)
@@ -156,27 +162,31 @@ def check_modules(
         for n, at in sorted(used.items()):
             if n not in known and n not in extra:
                 details.append(f"{at} {plugin_type} '{n}' does not resolve in the 2.16 EE")
-    status = CheckStatus.FAILED if details else CheckStatus.PASSED
     issues = [_issue(d) for d in details[:500]]
-    unresolved = sum(1 for d in details if "does not resolve" in d)
-    options = sum(1 for d in details if "has no option" in d)
-    other = len(details) - unresolved - options
-    summary = (
-        f"All {len(names)} module(s), {len(usage.filters)} filter(s), {len(usage.tests)} test(s) and "
-        f"{len(usage.lookups)} lookup(s) resolve in ansible-core 2.16, and every argument is a known option."
-        if not details
-        else "Will fail at run time under 2.16: "
-        + ", ".join(
-            x
-            for x in (
-                f"{unresolved} module/plugin name(s) do not resolve" if unresolved else "",
-                f"{options} argument(s) are not options of their module" if options else "",
-                f"{other} plugin type(s) could not be listed" if other else "",
-            )
-            if x
+    env = [i for i in issues if mark_environment(i, installed)]
+    content = [d for d, i in zip(details, issues, strict=False) if i.category != IssueCategory.ENVIRONMENT]
+    status = CheckStatus.FAILED if content else (CheckStatus.SKIPPED if env else CheckStatus.PASSED)
+    unresolved = sum(1 for d in content if "does not resolve" in d)
+    options = sum(1 for d in content if "has no option" in d)
+    other = len(content) - unresolved - options
+    if not details:
+        summary = (
+            f"All {len(names)} module(s), {len(usage.filters)} filter(s), {len(usage.tests)} test(s) and "
+            f"{len(usage.lookups)} lookup(s) resolve in ansible-core 2.16, and every argument is a known option."
         )
-        + "."
-    )
+    else:
+        bits = [
+            f"{unresolved} module/plugin name(s) do not resolve" if unresolved else "",
+            f"{options} argument(s) are not options of their module" if options else "",
+            f"{other} plugin type(s) could not be listed" if other else "",
+        ]
+        summary = ("Will fail at run time under 2.16: " + ", ".join(x for x in bits if x) + ".") if content else ""
+        if env:
+            summary += (
+                f" {len(env)} module/plugin name(s) could not be checked: collections not installed in the check "
+                f"environment ({', '.join(missing_collections(env))}); not a conversion problem."
+            )
+        summary = summary.strip()
     return CheckResult(name=NAME, status=status, summary=summary, details=details[:500], issues=issues)
 
 
