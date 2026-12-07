@@ -10,7 +10,7 @@ from typing import Any
 from ..models import TASK_FILE_KINDS, BranchScan, FileKind, ScannedFile
 from ..rules.facts import facts_from_files
 from ..yamlio import DataLoadError, load_data
-from .classify import classify, is_candidate
+from .classify import classify, collect_refs, is_candidate
 from .sources import Source
 
 _LIBRARY = re.compile(r"(?:^|/)(?:library|action_plugins)/([^/]+?)(?:\.py|\.ps1)?$")
@@ -67,6 +67,10 @@ def scan_source(
     def resolve(path: str) -> str | None:
         return texts.get(path)
 
+    # What the repository's plays and task files load (vars files) and its Helm chart folders:
+    # a stand-alone YAML mapping is converted only when Ansible certainly loads it.
+    refs = collect_refs(texts, (f.path for f in files))
+
     role_collections: dict[str, list[str]] = {}
     scanned: list[ScannedFile] = []
     fact_inputs: list[tuple[str, FileKind, Any, str]] = []
@@ -84,7 +88,7 @@ def scan_source(
                 )
             )
             continue
-        kind, error = classify(f.path, text, resolve)
+        kind, error = classify(f.path, text, resolve, refs)
         scanned.append(ScannedFile(path=f.path, blob=f.blob, mode=f.mode, kind=kind, size=f.size, error=error))
         if kind in TASK_FILE_KINDS or kind in (FileKind.VARS, FileKind.INVENTORY):
             try:

@@ -267,6 +267,49 @@ def convert_dir(
         raise typer.Exit(1)
 
 
+@app.command(name="test")
+def test_dir(
+    source: Annotated[Path, typer.Argument(help="Directory with converted content (not modified).")],
+    out: Annotated[Path, typer.Option("--out", "-o", help="Output directory for the report.")],
+    config: ConfigOpt = None,
+) -> None:
+    """Test content that should already be converted: nothing is changed; anything a rule would still
+    change is reported as 'not yet converted'. Exits 1 unless the content passes (for CI pipelines)."""
+    from .certify import write_certificate
+    from .engine.pipeline import NOT_YET
+
+    settings, routing = _setup(config)
+    res = run_directory(
+        source.resolve(),
+        out.resolve(),
+        source.resolve().name,
+        settings,
+        routing,
+        runner=runner_for(settings),
+        test_only=True,
+    )
+    shutil.rmtree(out / "converted", ignore_errors=True)
+    out.mkdir(parents=True, exist_ok=True)
+    files = [*res.conversion.files, *([res.conversion.requirements] if res.conversion.requirements else [])]
+    (out / "test.json").write_text(res.conversion.model_dump_json(indent=1), encoding="utf-8")
+    (out / "verify.json").write_text(res.verification.model_dump_json(indent=1), encoding="utf-8")
+    (out / "findings.csv").write_text(ledger_csv(files), encoding="utf-8")
+    write_certificate(res.certificate, out, "report")
+    pending = [f for r in files for f in r.findings if f.message.startswith(NOT_YET)]
+    for f in pending[:20]:
+        console.print(f"  {f.file}:{f.line}  {f.message}", markup=False)
+    if len(pending) > 20:
+        console.print(f"  ... and {len(pending) - 20} more (see findings.csv)")
+    c = res.certificate
+    verdict = "PASSED" if c.result != BranchResult.REVIEW else "NEEDS WORK"
+    console.print(
+        f"{verdict}: {c.file_counts['certified']}/{c.file_counts['ansible_files']} Ansible files pass, "
+        f"{len({f.file for f in pending})} file(s) not yet converted ({len(pending)} change(s)) -> {out}"
+    )
+    if c.result == BranchResult.REVIEW:
+        raise typer.Exit(1)
+
+
 @app.command()
 def rules(
     catalogue: Annotated[bool, typer.Option("--catalogue", help="Also show rules.yml coverage")] = False,

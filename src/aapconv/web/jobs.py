@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import difflib
 import json
+import posixpath
+import re
 import shutil
 import threading
 import time
@@ -18,7 +20,7 @@ from typing import Any
 from .. import TARGET, __version__
 from ..certify import write_certificate
 from ..config import Settings
-from ..engine.pipeline import DirectoryResult, ledger_csv, run_directory
+from ..engine.pipeline import NOT_YET, DirectoryResult, ledger_csv, run_directory
 from ..models import FileStatus, Tier
 from ..rules.routing import RoutingTable
 from ..verify.runner import CommandRunner
@@ -123,6 +125,36 @@ def zip_fetcher(zip_path: Path, filename: str) -> Fetcher:
     return fetch
 
 
+def safe_relpath(name: str) -> str:
+    """A relative POSIX path for an uploaded file, or ValueError for absolute or escaping paths."""
+    p = (name or "").replace("\\", "/").strip()
+    if not p or p.startswith("/") or re.match(r"^[A-Za-z]:", p) or "\x00" in p:
+        raise ValueError(f"Unsafe file path: {name!r}")
+    norm = posixpath.normpath(p)
+    if norm in (".", "..") or norm.startswith("../"):
+        raise ValueError(f"Unsafe file path: {name!r}")
+    return norm
+
+
+def dir_fetcher(tmp: Path, label: str) -> Fetcher:
+    """Individual files or a folder uploaded into ``tmp``: moved into the job and used as the repository
+    (a single top-level folder becomes the root, as for a ZIP)."""
+
+    def fetch(wd: Path) -> tuple[Path, dict[str, Any]]:
+        dest = wd / "unpacked"
+        shutil.rmtree(dest, ignore_errors=True)
+        shutil.move(str(tmp), str(dest))
+        try:
+            tmp.parent.rmdir()  # the upload's temporary folder, now empty
+        except OSError:
+            pass
+        entries = list(dest.iterdir())
+        root = entries[0] if len(entries) == 1 and entries[0].is_dir() else dest
+        return root, {"type": "upload", "filename": label}
+
+    return fetch
+
+
 def _zip_dir(src: Path, out: Path) -> None:
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for p in sorted(src.rglob("*")):
@@ -211,7 +243,13 @@ def run_job(job: Job, fetch: Fetcher, cfg: JobConfig) -> None:
         out = job.workdir / "output"
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir(parents=True)
-        job.emit("Applying conversion rules.", "Converting")
+        test = cfg.mode == "test"
+        job.emit(
+            "Checking the content against every 2.16 rule (nothing is changed)."
+            if test
+            else "Applying conversion rules.",
+            "Converting",
+        )
         res = run_directory(
             repo,
             out,
@@ -219,9 +257,10 @@ def run_job(job: Job, fetch: Fetcher, cfg: JobConfig) -> None:
             cfg.settings,
             cfg.routing,
             runner=cfg.runner,
-            write_tree=cfg.mode == "convert",
+            write_tree=cfg.mode in ("convert", "test"),
             branch=str(job.source.get("branch") or UPLOAD_BRANCH),
             lob=str(job.source.get("lob") or "UNASSIGNED"),
+            test_only=test,
         )
         job.emit("Verification finished.", "Validating")
         job.emit("Preparing results.", "Preparing results")
@@ -233,7 +272,7 @@ def run_job(job: Job, fetch: Fetcher, cfg: JobConfig) -> None:
         shutil.copyfile(out / "certificate.html", out / "report.html")
         if cfg.mode == "convert":
             _zip_dir(out / "converted", out / "converted-repo.zip")
-            shutil.rmtree(out / "converted", ignore_errors=True)
+        shutil.rmtree(out / "converted", ignore_errors=True)
         counts = {s: sum(1 for r in rows if r["status"] == s) for s in ("converted", "review", "failed", "unchanged")}
         c = res.certificate
         job.summary.update(
@@ -249,6 +288,8 @@ def run_job(job: Job, fetch: Fetcher, cfg: JobConfig) -> None:
                 "result": c.result.value,
                 "checks": [{"name": ch.name, "status": ch.status.value, "summary": ch.summary} for ch in c.checks],
                 "rule_counts": res.conversion.rule_counts,
+                "pending_changes": sum(1 for r in rows for f in r["findings"] if f["message"].startswith(NOT_YET)),
+                "pending_files": sum(1 for r in rows if any(f["message"].startswith(NOT_YET) for f in r["findings"])),
                 "validated": True,
             }
         )
@@ -264,10 +305,17 @@ def run_job(job: Job, fetch: Fetcher, cfg: JobConfig) -> None:
         rows_meta = job_meta(job.public())
         (out / "index.json").write_text(json.dumps({"files": index_rows(rows_meta, rows)}), encoding="utf-8")
         job.status = "completed"
-        job.emit(
-            f"Done: {counts['converted']} converted, {counts['review']} need review, {counts['failed']} failed.",
-            "Completed",
-        )
+        if test:
+            job.emit(
+                f"Done: {c.file_counts['certified']} of {c.file_counts['ansible_files']} Ansible files pass; "
+                f"{job.summary['pending_files']} still need conversion, {counts['review']} need review.",
+                "Completed",
+            )
+        else:
+            job.emit(
+                f"Done: {counts['converted']} converted, {counts['review']} need review, {counts['failed']} failed.",
+                "Completed",
+            )
     except Exception as exc:  # noqa: BLE001
         job.status, job.error = "failed", str(exc)
         job.emit(f"FAILED: {type(exc).__name__}: {exc}")

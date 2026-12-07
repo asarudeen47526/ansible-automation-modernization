@@ -29,7 +29,12 @@ from ..rules.routing import RoutingTable
 from ..scan import blob_id
 from .convert import FileOutcome, build_context, convert_text, rule_options
 
-CONVERTIBLE = TASK_FILE_KINDS | DATA_FILE_KINDS | TEXT_FILE_KINDS | {FileKind.VAULT, FileKind.AMBIGUOUS, FileKind.ERROR}
+CONVERTIBLE = (
+    TASK_FILE_KINDS
+    | DATA_FILE_KINDS
+    | TEXT_FILE_KINDS
+    | {FileKind.VAULT, FileKind.AMBIGUOUS, FileKind.CHECK_ONLY, FileKind.ERROR}
+)
 
 
 @dataclass
@@ -103,6 +108,8 @@ class Converter:
                 continue
             outcome = self.convert_file(scan, f, contents.get(f.blob, b""))
             result = outcome.result.model_copy(deep=True)
+            if f.kind == FileKind.CHECK_ONLY:  # never written, whatever a rule reported
+                result.changes, result.new_blob = [], None
             if result.changes:
                 data = outcome.text.encode("utf-8")
                 result.new_blob = blob_id(data)

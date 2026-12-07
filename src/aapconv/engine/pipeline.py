@@ -35,6 +35,9 @@ from ..models import (
     BranchVerification,
     Certificate,
     FileResult,
+    FileStatus,
+    Finding,
+    Tier,
 )
 from ..report import build_metrics
 from ..rules.routing import RoutingTable
@@ -345,6 +348,36 @@ class DirectoryResult:
     converted: dict[str, str]
 
 
+NOT_YET = "Not yet converted:"
+
+
+def as_test(work: BranchWork) -> BranchWork:
+    """Test mode: turn every edit the rules would make into a blocking finding and write nothing.
+
+    Content that is fully converted for ansible-core 2.16 gets no edits, so it passes; anything a rule
+    would still change is reported as "not yet converted" on its line.
+    """
+    files = list(work.files) + ([work.requirements] if work.requirements else [])
+    for r in files:
+        for c in r.changes:
+            after = f"`{c.after.strip()}`" if c.after else "nothing (removed)"
+            r.findings.append(
+                Finding(
+                    rule_id=c.rule_id,
+                    tier=Tier.T2,
+                    file=r.path,
+                    line=c.line,
+                    message=f"{NOT_YET} {c.rule_id} would change `{c.before.strip()}` to {after}.",
+                )
+            )
+        if r.changes:
+            r.findings.sort(key=lambda f: (f.line, f.rule_id, f.message))
+            r.changes, r.new_blob, r.status = [], None, FileStatus.REVIEW
+    return BranchWork(
+        files=work.files, new_content={}, requirements=work.requirements, collections=work.collections, rule_counts={}
+    )
+
+
 def run_directory(
     src: Path,
     out_dir: Path,
@@ -356,15 +389,20 @@ def run_directory(
     write_tree: bool = True,
     branch: str = "(directory)",
     lob: str = "UNASSIGNED",
+    test_only: bool = False,
 ) -> DirectoryResult:
     """Convert a directory tree into ``out_dir/converted`` and certify it (static checks only).
 
     ``branch`` and ``lob`` are labels for the certificate (for example the SCM branch the tree came from).
+    ``test_only`` tests content that should already be converted: nothing is changed, every edit a rule
+    would still make is a blocking finding, and the checks run on the files exactly as given.
     """
     converter = Converter(settings, routing)
     source = DirSource(src)
     scan, contents = scan_source(name, branch, None, source, settings.max_file_bytes)
     work = converter.work(scan, contents)
+    if test_only:
+        work = as_test(work)
     conv = BranchConversion(
         repo=name,
         branch=branch,

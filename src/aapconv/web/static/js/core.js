@@ -22,7 +22,10 @@ async function api(path, opts = {}) {
   }
   return r.json();
 }
-const note = (el, cls, msg) => { $(el).innerHTML = msg ? `<div class="note ${cls}">${esc(msg)}</div>` : ""; };
+const note = (el, cls, msg) => {
+  const t = typeof el === "string" ? $(el) : el;
+  if (t) t.innerHTML = msg ? `<div class="note ${cls}">${esc(msg)}</div>` : "";
+};
 
 /* ---------------- per-viewer preferences (best effort; the page works without storage) ---------------- */
 const Prefs = {
@@ -44,7 +47,7 @@ function setQuery(changes, {push = false, path = location.pathname} = {}) {
 }
 
 /* ---------------- router ---------------- */
-const ROUTES = {"/": "conversions", "/coverage": "coverage", "/runs": "runs", "/rules": "rules",
+const ROUTES = {"/": "conversions", "/coverage": "coverage", "/runs": "runs", "/test": "test", "/rules": "rules",
                 "/architecture": "architecture", "/settings": "settings"};
 const Pages = {};          // name -> {enter(params), leave()}
 let currentPage = null;

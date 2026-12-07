@@ -278,17 +278,18 @@ def test_drawer_resizes_between_35_and_70_percent_and_is_full_screen_below_1024(
     ids = _rows(page)
     page.click(f'#convTable tr[data-id="{ids[0]}"] td.path')
     page.wait_for_selector("#drawer-file.open")
+    # geometry is read once the slide-in transition has settled (it can lag on a loaded machine)
+    rect = "(() => { const r = document.getElementById('drawer-file').getBoundingClientRect(); return r; })()"
     page.focus("#drawer-file .drawer-resize")
     for _ in range(30):
         page.keyboard.press("ArrowLeft")
-    assert abs(page.locator("#drawer-file").bounding_box()["width"] - 1440 * 0.70) <= 2
+    page.wait_for_function(f"Math.abs({rect}.width - {1440 * 0.70}) <= 2", timeout=5000)
     for _ in range(40):
         page.keyboard.press("ArrowRight")
-    assert abs(page.locator("#drawer-file").bounding_box()["width"] - 1440 * 0.35) <= 2
+    page.wait_for_function(f"Math.abs({rect}.width - {1440 * 0.35}) <= 2", timeout=5000)
     page.evaluate("Conv.drawer.setWidth(50)")
     page.set_viewport_size({"width": 900, "height": 700})
-    box = page.locator("#drawer-file").bounding_box()
-    assert box["x"] == 0 and box["width"] == 900 and box["y"] == 0
+    page.wait_for_function(f"(r => r.x === 0 && r.y === 0 && r.width === 900)({rect})", timeout=5000)
 
 
 def test_global_search(page: Any) -> None:
@@ -425,3 +426,51 @@ def test_runs_page_and_job_drawer(page: Any) -> None:
     assert page.is_disabled("#start") and _params(page)["new"] == "1"
     page.keyboard.press("Escape")
     page.wait_for_function("document.getElementById('drawer-run').hidden")
+
+
+# ---------------------------------------------------------------- Test page: individual files, test mode
+PLAY = b"- hosts: all\n  tasks:\n    - name: install\n      yum: name=httpd state=present\n"
+TASKS = b"- name: copy\n  ansible.builtin.copy:\n    src: a\n    dest: /tmp/a\n"
+
+
+def test_test_page_uploads_files_and_reports_pending(page: Any) -> None:
+    page.goto("/test")
+    page.wait_for_selector("#testTable .empty")
+    page.click("#testNew")
+    page.wait_for_selector("#drawer-test.open #start")
+    assert page.is_disabled("#drawer-test #start")
+    page.set_input_files(
+        "#drawer-test #file",
+        [
+            {"name": "web.yml", "mimeType": "text/yaml", "buffer": PLAY},
+            {"name": "copy.yml", "mimeType": "text/yaml", "buffer": TASKS},
+        ],
+    )
+    assert "2 files" in page.inner_text("#drawer-test #fname")
+    assert page.locator("#drawer-test #upList code").count() == 2
+    page.fill("#drawer-test #repoName", "ui-files")
+    page.click("#drawer-test #start")
+    page.wait_for_selector("#drawer-test :text('Still need conversion')", timeout=60000)
+    assert "NEEDS WORK" in page.inner_text("#drawer-test")
+    assert "not fully converted" in page.inner_text("#drawer-test")
+    assert page.locator("#drawer-test :text('Download converted repository')").count() == 0
+    page.wait_for_selector("#testTable tbody tr[data-job]")
+    assert page.locator("#testTable tbody tr").count() == 1
+    # Runs lists conversions only; the test run does not replace them on Conversions
+    page.goto("/runs")
+    page.wait_for_selector("#runTable tbody tr[data-job]")
+    assert page.locator("#runTable tbody tr").count() == 2
+
+
+def test_runs_form_rejects_zip_with_files(page: Any) -> None:
+    page.goto("/runs?new=1")
+    page.wait_for_selector("#drawer-run.open #start")
+    page.set_input_files(
+        "#drawer-run #file",
+        [
+            {"name": "a.zip", "mimeType": "application/zip", "buffer": b"PK"},
+            {"name": "web.yml", "mimeType": "text/yaml", "buffer": PLAY},
+        ],
+    )
+    assert "not both" in page.inner_text("#drawer-run #startErr")
+    assert page.is_disabled("#drawer-run #start")

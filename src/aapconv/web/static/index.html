@@ -23,6 +23,7 @@
   <a href="/" data-link><span class="ic" aria-hidden="true">▤</span>Conversions</a>
   <a href="/coverage" data-link><span class="ic" aria-hidden="true">◎</span>Coverage</a>
   <a href="/runs" data-link><span class="ic" aria-hidden="true">▶</span>Runs</a>
+  <a href="/test" data-link><span class="ic" aria-hidden="true">✓</span>Test converted</a>
   <div class="grp">LEARN</div>
   <a href="/rules" data-link><span class="ic" aria-hidden="true">§</span>Rules &amp; examples</a>
   <a href="/architecture" data-link><span class="ic" aria-hidden="true">◇</span>Architecture</a>
@@ -80,9 +81,19 @@
 <!-- ======================= Runs ======================= -->
 <section id="page-runs" class="page hidden" data-title="Runs" aria-labelledby="h-runs">
   <div class="page-head"><div><h1 id="h-runs">Runs</h1>
-    <p>Each run converts one repository (ZIP upload or SCM branch), verifies it statically and writes a certificate. Nothing is run against hosts or AAP.</p></div>
+    <p>Each run converts one repository (upload of a .zip, files or a folder, or an SCM branch), verifies it statically and writes a certificate. Nothing is run against hosts or AAP.</p></div>
     <button class="btn primary" id="runNew" type="button">+ New conversion</button></div>
   <div class="table-wrap" id="runTable"><div class="empty">Loading…</div></div>
+</section>
+
+<!-- ======================= Test converted content ======================= -->
+<section id="page-test" class="page hidden" data-title="Test converted" aria-labelledby="h-test">
+  <div class="page-head"><div><h1 id="h-test">Test converted content</h1>
+    <p>Upload converted files, a folder or a .zip, or pick an <code>aap216/&lt;branch&gt;</code> branch, and check it against ansible-core 2.16:
+      every rule (anything a rule would still change is reported as <b>not yet converted</b>), equivalence, and the static load checks enabled in Settings.
+      Nothing is changed and nothing is run against hosts or AAP. Test runs do not replace conversion results on the Conversions page.</p></div>
+    <button class="btn primary" id="testNew" type="button">+ New test</button></div>
+  <div class="table-wrap" id="testTable"><div class="empty">Loading…</div></div>
 </section>
 
 <!-- ======================= Rules ======================= -->

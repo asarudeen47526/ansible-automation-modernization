@@ -32,6 +32,9 @@ class FileKind(StrEnum):
     INI_INVENTORY = "inventory-ini"
     EE = "ee"  # execution environment build files
     AMBIGUOUS = "ambiguous"
+    # YAML that is not certainly Ansible content but holds Jinja that Ansible may render
+    # (an unreferenced mapping file, or a Kubernetes/OpenShift manifest): findings only, never edited.
+    CHECK_ONLY = "check-only"
     OTHER = "non-ansible"
     ERROR = "error"
 

@@ -258,3 +258,9 @@ ol.order{font-size:13px;line-height:1.7;padding-left:20px;margin:6px 0}
   .filters{position:static}
   .kpis,.kpis.k3{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* uploads: files / folder pickers */
+.up-pick{gap:8px;margin-top:8px;flex-wrap:wrap}
+.up-list{margin-top:6px;max-height:9em;overflow:auto}
+.up-list code{font-size:12px}
+.note:not(.warn):not(.err):not(.ok){background:var(--purple-l,#f4eefc);border:1px solid #e2d4f5}

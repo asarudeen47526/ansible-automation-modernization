@@ -156,6 +156,8 @@ class FileIndex:
             latest: dict[tuple[str, str], tuple[Mapping[str, Any], Path]] = {}
             for j, wd in done:  # oldest first, so the newest run of a repo + branch wins
                 m = job_meta(j)
+                if m["mode"] == "test":  # a test of converted content never replaces the conversion
+                    continue
                 latest[(m["repo_key"], m["branch"])] = (j, wd)
             ids = {j["id"] for j, _ in done}
             self._by_job = {k: v for k, v in self._by_job.items() if k in ids}

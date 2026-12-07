@@ -26,11 +26,15 @@ from ..rules.routing import RoutingTable
 from ..verify.runner import LocalRunner
 from . import scm
 from .index import FileIndex, expand_rule, file_detail, load_results
-from .jobs import JobConfig, JobManager, zip_fetcher
+from .jobs import JobConfig, JobManager, dir_fetcher, safe_relpath, zip_fetcher
 
 DATA = Path(os.environ.get("AAPCONV_DATA_DIR", Path.home() / ".aapconv"))
 CONFIG = os.environ.get("AAPCONV_CONFIG")
 MAX_UPLOAD_MB = int(os.environ.get("AAPCONV_MAX_UPLOAD_MB", "500"))
+MAX_UPLOAD_FILES = int(os.environ.get("AAPCONV_MAX_UPLOAD_FILES", "50000"))
+# convert: write the converted repository · assess: findings only · test: check content that is already
+# converted (nothing is changed; anything a rule would still change is reported)
+MODES = ("convert", "assess", "test")
 STATIC = Path(__file__).parent / "static"
 ARTIFACTS = {
     "converted-repo.zip": "application/zip",
@@ -44,7 +48,7 @@ PROFILES = ("min", "basic", "moderate", "safety", "shared", "production")
 DEFAULT_SETTINGS = {"validation_level": "production", "auto_remediation": False, "syntax_validation": True}
 TOOLS = ("ansible-playbook", "ansible-doc", "ansible-lint")
 # Pages of the single-page UI; each serves index.html and the browser shows the page from the path.
-PAGES = ("/", "/coverage", "/runs", "/rules", "/architecture", "/settings")
+PAGES = ("/", "/coverage", "/runs", "/test", "/rules", "/architecture", "/settings")
 LOB_RE = re.compile(r"^[A-Za-z0-9 ._&/-]{1,64}$")
 
 app = FastAPI(title="aapconv", version=__version__)
@@ -285,37 +289,96 @@ def branches(body: RepoIn) -> dict[str, Any]:
     return {"branches": _scm(scm.list_branches, store, body.connector_id, body.repo_url)}
 
 
-@app.post("/api/jobs/upload")
-async def create_upload_job(
-    file: UploadFile = File(...), mode: str = Form("convert"), lob: str = Form("")
-) -> dict[str, Any]:
-    if not (file.filename or "").lower().endswith(".zip"):
-        raise HTTPException(400, "Upload a .zip of the repository.")
-    if mode not in ("convert", "assess"):
-        raise HTTPException(400, "mode must be convert or assess")
-    lob_name = _lob(lob)
-    cfg = job_config(mode)
-    tmp = Path(tempfile.mkdtemp(prefix="aapconv-upload-"))
-    dest = tmp / "repo.zip"
-    size = 0
+def _mode(mode: str) -> str:
+    if mode not in MODES:
+        raise HTTPException(400, f"mode must be one of: {', '.join(MODES)}")
+    return mode
+
+
+async def _save(upload: UploadFile, dest: Path, used: int) -> int:
+    """Stream one upload to ``dest``; returns the running byte total (413 past the limit)."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
     with dest.open("wb") as fh:
-        while chunk := await file.read(1 << 20):
-            size += len(chunk)
-            if size > MAX_UPLOAD_MB << 20:
-                shutil.rmtree(tmp, ignore_errors=True)
+        while chunk := await upload.read(1 << 20):
+            used += len(chunk)
+            if used > MAX_UPLOAD_MB << 20:
                 raise HTTPException(413, f"Upload exceeds {MAX_UPLOAD_MB} MB.")
             fh.write(chunk)
-    fname = Path(file.filename or "repo.zip").name
-    name = re.sub(r"\.zip$", "", fname, flags=re.I)
-    source = {"type": "upload", "filename": fname, "lob": lob_name}
-    job = manager.submit(name, zip_fetcher(dest, fname), cfg, source)
-    return job.public()
+    return used
+
+
+def _upload_name(name: str, rels: list[str]) -> str:
+    """Repository name for an upload of individual files: the given name, else the single top-level
+    folder, else the single file's stem, else 'uploaded-files'."""
+    given = re.sub(r"[^A-Za-z0-9._-]+", "-", name.strip()).strip("-.")[:64]
+    if given:
+        return given
+    tops = {r.split("/", 1)[0] for r in rels}
+    if len(tops) == 1 and all("/" in r for r in rels):
+        return tops.pop()
+    if len(rels) == 1:
+        return PurePosixPath(rels[0]).stem or "uploaded-files"
+    return "uploaded-files"
+
+
+@app.post("/api/jobs/upload")
+async def create_upload_job(
+    file: UploadFile | None = File(None),
+    files: list[UploadFile] | None = File(None),
+    paths: list[str] | None = Form(None),
+    name: str = Form(""),
+    mode: str = Form("convert"),
+    lob: str = Form(""),
+) -> dict[str, Any]:
+    """One repository .zip (``file``), or individual files / a folder (``files``, with each file's relative
+    path in ``paths`` when a folder is uploaded)."""
+    uploads = ([file] if file else []) + list(files or [])
+    if not uploads:
+        raise HTTPException(400, "Upload a repository .zip, or one or more files.")
+    _mode(mode)
+    lob_name = _lob(lob)
+    zips = [u for u in uploads if (u.filename or "").lower().endswith(".zip")]
+    if zips and len(uploads) > 1:
+        raise HTTPException(400, "Upload one .zip, or individual files, not both.")
+    if paths and len(paths) != len(uploads):
+        raise HTTPException(400, "paths must give one relative path per uploaded file.")
+    if len(uploads) > MAX_UPLOAD_FILES:
+        raise HTTPException(400, f"At most {MAX_UPLOAD_FILES} files per upload.")
+    cfg = job_config(mode)
+    tmp = Path(tempfile.mkdtemp(prefix="aapconv-upload-"))
+    try:
+        if zips:
+            dest = tmp / "repo.zip"
+            await _save(zips[0], dest, 0)
+            fname = Path(zips[0].filename or "repo.zip").name
+            source = {"type": "upload", "filename": fname, "lob": lob_name}
+            return manager.submit(
+                re.sub(r"\.zip$", "", fname, flags=re.I), zip_fetcher(dest, fname), cfg, source
+            ).public()
+        tree = tmp / "files"
+        rels: list[str] = []
+        used = 0
+        for i, u in enumerate(uploads):
+            try:
+                rel = safe_relpath(paths[i] if paths else PurePosixPath((u.filename or "").replace("\\", "/")).name)
+            except ValueError as exc:
+                raise HTTPException(400, str(exc)) from exc
+            if rel in rels:
+                raise HTTPException(400, f"The file {rel} is uploaded twice.")
+            rels.append(rel)
+            used = await _save(u, tree / rel, used)
+        repo = _upload_name(name, rels)
+        label = rels[0] if len(rels) == 1 else f"{len(rels)} files"
+        files_source: dict[str, Any] = {"type": "upload", "filename": label, "files": len(rels), "lob": lob_name}
+        return manager.submit(repo, dir_fetcher(tree, label), cfg, files_source).public()
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
 
 
 @app.post("/api/jobs/scm")
 def create_scm_job(body: ScmJobIn) -> dict[str, Any]:
-    if body.mode not in ("convert", "assess"):
-        raise HTTPException(400, "mode must be convert or assess")
+    _mode(body.mode)
     c = _scm(store.get, body.connector_id)
     url = _scm(scm.validate_repo_url, c, body.repo_url)
     branch = _scm(scm.validate_branch, body.branch)

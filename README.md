@@ -16,12 +16,26 @@ scan → plan → convert → verify → certify → report
 ```
 | Stage | What it does | Output (`<work_dir>/repos/<repo>/<branch>/`) |
 |---|---|---|
-| scan | Reads the branch with `git ls-tree`/`cat-file` (no checkout). Classifies every file (play, tasks, handlers, vars, meta, requirements, inventory, vault, plugin, ambiguous) and finds repo-local modules. | `scan.json` |
+| scan | Reads the branch with `git ls-tree`/`cat-file` (no checkout). Classifies every file (play, tasks, handlers, vars, meta, requirements, inventory, vault, plugin, ambiguous, check-only, non-ansible; see below) and finds repo-local modules. | `scan.json` |
 | plan | Runs every rule's `detect()` and counts findings by tier. | `plan.json` |
 | convert | Applies the rules in fixed order, writes `collections/requirements.yml` and commits `aap216/<branch>` with git plumbing. Identical files are converted once across all branches. | `convert.json`, `ledger.csv` |
 | verify | **Equivalence**: `normalise(original) == converted`, compared as data loaded the way Ansible loads it. **Loads under 2.16**: `ansible-galaxy` install, `--syntax-check`, `--list-tasks` and `ansible-lint` inside the EE. **Modules and arguments**: `ansible-doc` resolves every module, option, filter, test and lookup. **Template readiness**: existing AAP job templates can point at `aap216/<branch>`. | `verify.json` |
 | certify | **CERTIFIED** (every check passed) · **INCOMPLETE** (equivalence passed, but a check was not configured) · **REVIEW** (anything failed or needs an engineer). Includes owner test items and a rollback note. | `certify.json`, `certificate.json/.html` |
 | report | Totals by LOB, repo and branch. | `<work_dir>/metrics.json` |
+
+**What gets converted.** Only files that are certainly Ansible content:
+- plays and the task and handler files they use;
+- role `vars/`, `defaults/` and `meta/`, plus `group_vars/` and `host_vars/`;
+- inventories, `ansible.cfg`, execution-environment files and plugins;
+- stand-alone YAML mappings that a play or task loads by a literal path (`vars_files`, `include_vars`, including `{{ playbook_dir }}/…` and `{{ role_path }}/…`).
+
+These are never touched:
+- OpenShift and Kubernetes manifests (`apiVersion` + `kind`, including multi-document files and lists of resources);
+- anything inside a Helm chart folder (a folder holding a `Chart.yaml`);
+- CloudFormation templates and other tools' YAML (CI pipelines, Kustomize, Skaffold, docker-compose and similar);
+- any YAML mapping that nothing loads.
+
+If one of these files contains Jinja (`{{ }}`, not Helm's Go templates), it is **check-only**. The rules run on it and report what they would change as REVIEW findings, but the file is never edited, because it may be rendered by a `lookup('template', …)` that can't be traced statically.
 
 A stage is skipped if its inputs have not changed, so an interrupted run resumes where it stopped. Use `--force` to recompute. Branches run in parallel (`workers`).
 
@@ -119,8 +133,12 @@ aapconv report                                           # metrics.json from all
 # a plain directory (no git): writes OUT/converted, ledger.csv, migration.patch, certificate.*
 aapconv dir ./some-folder --out ./aapconv-output --fail-on review
 
+# test content that should already be converted (e.g. a checkout of aap216/main): changes nothing,
+# lists every change a rule would still make, writes OUT/report.html + findings.csv; exit 1 unless it passes
+aapconv test ./converted-folder --out ./aapconv-test
+
 aapconv rules [--catalogue]                              # the rule list (+ catalogue coverage)
-aapconv serve --port 8080                                # web UI (upload ZIP or pull from Bitbucket/GitHub)
+aapconv serve --port 8080                                # web UI (upload a .zip, files or a folder, or pull from Bitbucket/GitHub)
 ```
 Exit codes: `0` ok · `1` review (with `--fail-on-review` / `--fail-on review`) · `2` error · `3` routing table not ready.
 
@@ -144,7 +162,7 @@ aap:  { url: https://aap.example.com, target_ee: ee-216 }                       
 | `AAPCONV_SCM_TOKEN` | Token for `aapconv mirror` |
 | `AAPCONV_DATA_DIR` | Web UI jobs, settings and connectors (default `~/.aapconv`) |
 | `AAPCONV_SECRET_KEY` | Fernet key for stored SCM tokens (default: auto key file `.secret.key`, mode 600) |
-| `AAPCONV_MAX_UPLOAD_MB`, `AAPCONV_PARALLEL_JOBS` | Web upload limit (500) and concurrent jobs (2) |
+| `AAPCONV_MAX_UPLOAD_MB`, `AAPCONV_MAX_UPLOAD_FILES`, `AAPCONV_PARALLEL_JOBS` | Web upload limit (500 MB), files per upload (50000) and concurrent jobs (2) |
 | `AAPCONV_COVERAGE_FILE`, `AAPCONV_RULES_FILE` | Use these coverage / rules files instead of the packaged copies (Coverage page) |
 
 Logs are JSON lines (`<work_dir>/logs/aapconv.jsonl`) with a fixed set of fields. File contents and values are never logged.
@@ -163,7 +181,7 @@ After changing fixtures, rebuild the UI examples with `python -m aapconv.rules.e
 The EE and AAP sit behind wrappers (`verify/runner.py` `CommandRunner`, `verify/aap.py` `AapClient`). The tests use fakes, so they need neither.
 
 ## 8. Web UI
-`aapconv serve` runs the same engine on an uploaded ZIP or an SCM branch. Each run produces a converted ZIP, `migration.patch`, a certificate (`report.html`, `certificate.json`), the ledger (`findings.csv`) and `results.json`. Set up SCM connectors in **Settings**. Tokens are encrypted, are never returned by the API, and reach git only through a private askpass helper.
+`aapconv serve` runs the same engine on an upload (a repository .zip, individual files, or a whole folder) or an SCM branch. Each run produces a converted ZIP, `migration.patch`, a certificate (`report.html`, `certificate.json`), the ledger (`findings.csv`) and `results.json`. Set up SCM connectors in **Settings**. Tokens are encrypted, are never returned by the API, and reach git only through a private askpass helper.
 
 The page has a top bar (tool name and a global search: a file path, or a rule ID such as `R1` or `C212-06`) and a slim left navigation. The selected page uses the full width below the top bar.
 
@@ -182,7 +200,16 @@ The page has a top bar (tool name and a global search: a file path, or a rule ID
   - Data comes from `data/porting_guide_coverage.yaml` and `data/ansible_2.9_to_2.16_rules.yaml` (packaged as `rules/coverage.yml` and `rules/catalogue.yml`), merged by `GET /api/coverage`. Nothing is fetched from docs.ansible.com at runtime.
   - At start the server checks that every rule ID in the coverage file exists in the rules file. The page shows an error banner if not.
   - Status: *Covered: auto-fix* if any mapped rule is AUTO_FIX, else *Covered: review* if any is FLAG_REVIEW, else *Info only* if all are INFO, and *Not mapped* without rules. Coverage % = items with at least one rule / all items.
-- **Runs** (`/runs`): start a conversion (ZIP or SCM branch, optional LOB) and follow each run: progress, certificate, downloads.
+- **Runs** (`/runs`): start a conversion (upload or SCM branch, optional LOB) and follow each run: progress, certificate, downloads.
+  - Upload accepts one `.zip`, any number of individual files, or a folder (select or drag and drop; the folder structure is kept).
+  - A single top-level folder becomes the repository root and its name the repository name. For loose files, give a name or it is taken from the file.
+  - API: `POST /api/jobs/upload` with `file` (one .zip) or `files` (repeated) plus `paths` (each file's relative path, for folders) and optional `name`, `mode`, `lob`.
+  - Paths are checked: no absolute paths, no `..`, no duplicates. A .zip can't be mixed with other files.
+- **Test converted** (`/test`): upload converted files, a folder or a .zip, or pick an `aap216/<branch>` branch, and test it (mode `test`).
+  - Nothing is changed. Every edit a rule would still make is a blocking finding, "Not yet converted: R1 would change …", on its line.
+  - The same checks then run on the files exactly as uploaded: equivalence, plus syntax-check, ansible-lint and module/argument resolution when enabled in Settings.
+  - Result: **PASSED**, or **NEEDS WORK** with the files still to convert. Each run has a test report, a JSON report and a findings CSV.
+  - Test runs are listed only on this page and never replace a conversion on Conversions. Open their files with "Open files in Conversions" (`/?job=<id>`).
 - **Rules & examples**, **Architecture** and **Settings**: as before.
 
 The UI is plain HTML, CSS and JavaScript (`web/static/`, no build step). The side drawer (`js/drawer.js`) is one reusable component:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..config import Settings
 from ..models import (
@@ -88,6 +88,43 @@ def _finish(result: FileResult, text: str) -> FileOutcome:
     return FileOutcome(result, text)
 
 
+CHECK_ONLY_NOTE = (
+    "Not certainly Ansible content (no play or task loads it by path, or it is a Kubernetes/OpenShift "
+    "manifest), but it holds Jinja that Ansible may render through a template lookup. Checked only; "
+    "never changed."
+)
+
+
+def _check_only(result: FileResult, text: str, ctx: RuleContext, rules: Sequence[Rule]) -> FileOutcome:
+    """Run the Jinja rules as on a vars file, keep their findings, and turn every edit they would
+    make into a review finding. The file text is never changed."""
+    path = result.path
+
+    def note(rule_id: str, tier: Tier, line: int, message: str) -> None:
+        result.findings.append(Finding(rule_id=rule_id, tier=tier, file=path, line=line, message=message))
+
+    try:
+        doc = Document.parse(path, text)
+        load_data(text)
+    except (YamlLoadError, DataLoadError):
+        return _finish(result, text)  # not YAML until rendered: nothing can be checked, nothing is changed
+    as_vars = replace(ctx, kind=FileKind.VARS)
+    mut = PatchingMutator(path, text)
+    for rule in rules:
+        result.findings.extend(rule.apply(doc, as_vars, mut))
+    for ch in mut.changes:
+        note(
+            ch.rule_id,
+            Tier.T2,
+            ch.line,
+            f"Would change `{ch.before.strip()}` to `{ch.after.strip()}` if this file is rendered by Ansible. "
+            "Not applied: the file is not certainly Ansible content; change it by hand if it is.",
+        )
+    if result.findings:  # explain why a non-converted file has findings
+        note("SCAN", Tier.INFO, 1, CHECK_ONLY_NOTE)
+    return _finish(result, text)
+
+
 def convert_text(path: str, text: str, ctx: RuleContext, rules: Sequence[Rule], blob: str = "") -> FileOutcome:
     kind = ctx.kind
     result = FileResult(path=path, kind=kind, blob=blob, status=FileStatus.UNCHANGED)
@@ -113,6 +150,8 @@ def convert_text(path: str, text: str, ctx: RuleContext, rules: Sequence[Rule], 
             "are missing or templated); not converted.",
         )
         return _finish(result, text)
+    if kind == FileKind.CHECK_ONLY:
+        return _check_only(result, text, ctx, rules)
     if kind not in TASK_FILE_KINDS and kind not in DATA_FILE_KINDS:
         return _finish(result, text)
 
