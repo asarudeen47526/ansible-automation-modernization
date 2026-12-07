@@ -204,8 +204,14 @@ def load_checks(
         )
 
     r = runner.run(
-        ["ansible-lint", "--offline", "--nocolor", "--profile", lint_profile, "-f", "codeclimate"], workdir, timeout
-    )
+        [
+            "ansible-lint", "--offline", "--nocolor", "--profile", lint_profile, "-f", "codeclimate",
+            # collections installed for the checks are third-party code, not the repository's own content
+            "--exclude", "collections/ansible_collections",
+        ],
+        workdir,
+        timeout,
+    )  # fmt: skip
     found = lint_issues(r.stdout)
     if r.rc not in (0, 2) or found is None:
         details.append(f"ansible-lint could not run: {_tail(r)}")

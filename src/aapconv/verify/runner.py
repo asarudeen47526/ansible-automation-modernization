@@ -32,8 +32,22 @@ def _clean(text: str) -> str:
     return ANSI.sub("", text)
 
 
+def collection_paths(cwd: Path) -> list[str]:
+    """Where checks look for collections: the repository's own, then the ones installed on this server
+    (ANSIBLE_COLLECTIONS_PATH, the real user's ~/.ansible/collections, /usr/share/ansible/collections)."""
+    out = [str(cwd / "collections")]
+    for chunk in (os.environ.get("ANSIBLE_COLLECTIONS_PATH", ""), os.environ.get("ANSIBLE_COLLECTIONS_PATHS", "")):
+        out += [p for p in chunk.split(os.pathsep) if p]
+    out += [str(Path.home() / ".ansible" / "collections"), "/usr/share/ansible/collections"]
+    return list(dict.fromkeys(out))
+
+
 def static_env(cwd: Path, home: Path) -> dict[str, str]:
-    """A scrubbed environment: private HOME, no vault password, repository roles/library/collections."""
+    """A scrubbed environment: private HOME, no vault password, repository roles/library/collections.
+
+    The private HOME hides ``~/.ansible/collections`` of the real user, so the default collection
+    locations are added back explicitly. ANSIBLE_VAULT_PASSWORD_FILE is left unset: an empty value makes
+    ansible use the working directory as a vault password *script* and fail every command."""
     keep = (
         "PATH",
         "LANG",
@@ -55,9 +69,9 @@ def static_env(cwd: Path, home: Path) -> dict[str, str]:
     sep = os.pathsep
     env.update({
         "HOME": str(home), "ANSIBLE_LOCAL_TEMP": str(home / "tmp"), "ANSIBLE_NOCOLOR": "1",
-        "ANSIBLE_FORCE_COLOR": "0", "NO_COLOR": "1", "ANSIBLE_VAULT_PASSWORD_FILE": "",
+        "ANSIBLE_FORCE_COLOR": "0", "NO_COLOR": "1",
         "ANSIBLE_ROLES_PATH": f"{cwd / 'roles'}{sep}{cwd}", "ANSIBLE_LIBRARY": str(cwd / "library"),
-        "ANSIBLE_COLLECTIONS_PATH": f"{cwd / 'collections'}{sep}{os.environ.get('ANSIBLE_COLLECTIONS_PATH', '')}",
+        "ANSIBLE_COLLECTIONS_PATH": sep.join(collection_paths(cwd)),
         "ANSIBLE_INVENTORY_UNPARSED_WARNING": "False", "ANSIBLE_LOCALHOST_WARNING": "False",
         "PYTHONWARNINGS": "ignore",
     })  # fmt: skip
@@ -94,7 +108,7 @@ class ContainerRunner:
         cmd = [
             self.engine, "run", "--rm", "--network", "host" if network else "none",
             "-v", f"{cwd}:/work:Z", "-w", "/work",
-            "-e", "HOME=/tmp", "-e", "ANSIBLE_NOCOLOR=1", "-e", "ANSIBLE_VAULT_PASSWORD_FILE=",
+            "-e", "HOME=/tmp", "-e", "ANSIBLE_NOCOLOR=1",
             "-e", "ANSIBLE_ROLES_PATH=/work/roles:/work", "-e", "ANSIBLE_LIBRARY=/work/library",
             "-e", "ANSIBLE_COLLECTIONS_PATH=/work/collections:/usr/share/ansible/collections",
             self.image, *argv,

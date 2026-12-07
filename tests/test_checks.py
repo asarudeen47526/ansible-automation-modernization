@@ -160,3 +160,30 @@ def test_aap_errors_do_not_leak_token() -> None:
     with pytest.raises(AapError) as exc:
         client.get("/api/v2/ping/")
     assert "s3cret" not in str(exc.value)
+
+
+def test_static_env_keeps_installed_collections_and_sets_no_vault_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An empty ANSIBLE_VAULT_PASSWORD_FILE makes ansible run the working directory as a vault script
+    (every syntax-check fails); the private HOME must not hide the server's installed collections."""
+    import os
+
+    from aapconv.verify.runner import static_env
+
+    monkeypatch.setenv("ANSIBLE_COLLECTIONS_PATH", "/opt/collections")
+    monkeypatch.setenv("ANSIBLE_VAULT_PASSWORD_FILE", "/secret/vault-pass")
+    env = static_env(tmp_path / "tree", tmp_path / "home")
+    assert "ANSIBLE_VAULT_PASSWORD_FILE" not in env
+    paths = env["ANSIBLE_COLLECTIONS_PATH"].split(os.pathsep)
+    assert paths[0] == str(tmp_path / "tree" / "collections")
+    assert "/opt/collections" in paths
+    assert str(Path.home() / ".ansible" / "collections") in paths
+    assert env["HOME"] == str(tmp_path / "home")
+
+
+def test_lint_skips_installed_collections(tmp_path: Path) -> None:
+    runner = FakeRunner()
+    load_checks(tmp_path, ["site.yml"], runner, galaxy_install=False, lint_profile="production", timeout=10)
+    (lint,) = [argv for argv, _ in runner.calls if argv[0] == "ansible-lint"]
+    assert lint[lint.index("--exclude") + 1] == "collections/ansible_collections"
