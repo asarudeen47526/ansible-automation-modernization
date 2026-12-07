@@ -319,12 +319,16 @@ def diff_blocks(old: list[str], new: list[str], changes: Iterable[Mapping[str, A
 
 
 CHECK_LABELS = {
-    "equivalence": "Equivalence",
-    "syntax-check": "Syntax check (syntax-check, list-tasks)",
-    "ansible-lint": "ansible-lint",
-    "modules-and-arguments": "Modules and arguments",
-    "template-readiness": "Template readiness",
+    "equivalence": "Equivalence: conversion is exact",
+    "syntax-check": "Loads under 2.16 (syntax-check, list-tasks)",
+    "ansible-lint": "ansible-lint (blocking / migration / best practice)",
+    "modules-and-arguments": "Modules and arguments resolve",
+    "template-readiness": "AAP job templates ready",
 }
+
+
+_CAT_LABEL = {"blocking": "Blocking", "migration": "Migration", "best-practice": "Best practice"}
+_CAT_ORDER = {k: n for n, k in enumerate(_CAT_LABEL)}
 
 
 def file_checks(row: Mapping[str, Any], checks: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -339,8 +343,8 @@ def file_checks(row: Mapping[str, Any], checks: Iterable[Mapping[str, Any]]) -> 
             "name": "equivalence",
             "status": {"CERTIFIED": "passed", "REVIEW": "failed"}.get(str(verdict), "not-run"),
             "summary": {
-                "CERTIFIED": "The converted file equals normalise(original), compared as data.",
-                "REVIEW": f"{len(diffs)} difference(s) from normalise(original).",
+                "CERTIFIED": "Exact: equals the original with only the rule changes applied (compared as data).",
+                "REVIEW": f"Not exact: {len(diffs)} difference(s) from the original plus the rule changes.",
             }.get(str(verdict), "This file is not verified for equivalence (not a YAML Ansible file)."),
             "excerpt": diffs[:50],
         }
@@ -376,15 +380,39 @@ def file_checks(row: Mapping[str, Any], checks: Iterable[Mapping[str, Any]]) -> 
             }
         )
         lint_all = [d for d in details if d.startswith("ansible-lint could not run")]
-        lint = mine(details, "lint: ") + lint_all
-        out.append(
-            {
-                "name": "ansible-lint",
-                "status": "failed" if lint else "passed",
-                "summary": f"{len(lint)} violation(s) in this file." if lint else "No violations in this file.",
-                "excerpt": lint[:50],
-            }
-        )
+        issues = [i for i in load.get("issues", []) if i.get("source") == "ansible-lint" and i.get("file") == path]
+        if issues and not lint_all:
+            issues.sort(key=lambda i: (_CAT_ORDER.get(str(i.get("category")), 9), int(i.get("line") or 0)))
+            n = {k: sum(1 for i in issues if i.get("category") == k) for k in _CAT_LABEL}
+            out.append(
+                {
+                    "name": "ansible-lint",
+                    "status": "failed",
+                    "summary": f"{len(issues)} finding(s) in this file: "
+                    + ", ".join(f"{v} {_CAT_LABEL[k].lower()}" for k, v in n.items())
+                    + "."
+                    + (
+                        " All are style rules of the lint profile, not 2.16 migration problems."
+                        if n["best-practice"] == len(issues)
+                        else ""
+                    ),
+                    "excerpt": [
+                        f"[{_CAT_LABEL.get(str(i.get('category')), '?')}] line {i.get('line') or '?'} "
+                        f"{i.get('rule')}: {i.get('message')}"
+                        for i in issues[:50]
+                    ],
+                }
+            )
+        else:
+            lint = mine(details, "lint: ") + lint_all
+            out.append(
+                {
+                    "name": "ansible-lint",
+                    "status": "failed" if lint else "passed",
+                    "summary": f"{len(lint)} finding(s) in this file." if lint else "No findings in this file.",
+                    "excerpt": lint[:50],
+                }
+            )
     mods = by.get("modules-and-arguments")
     if not mods or mods["status"] == "not-run":
         out.append(
@@ -401,7 +429,9 @@ def file_checks(row: Mapping[str, Any], checks: Iterable[Mapping[str, Any]]) -> 
             {
                 "name": "modules-and-arguments",
                 "status": "failed" if m else "passed",
-                "summary": f"{len(m)} problem(s)." if m else "Every module, option and plugin in this file resolves.",
+                "summary": f"{len(m)} problem(s): these fail at run time under 2.16."
+                if m
+                else "Every module, option and plugin in this file resolves.",
                 "excerpt": m[:50],
             }
         )

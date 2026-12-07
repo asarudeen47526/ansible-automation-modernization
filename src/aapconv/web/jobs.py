@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import TARGET, __version__
-from ..certify import write_certificate
+from ..certify import check_views, write_certificate
 from ..config import Settings
 from ..engine.pipeline import NOT_YET, DirectoryResult, ledger_csv, run_directory
 from ..models import FileStatus, Tier
@@ -37,6 +37,22 @@ SEVERITY = {Tier.T3: "error", Tier.T2: "warning", Tier.INFO: "info", Tier.T1: "i
 FULL_DIFF_MAX = 1 << 20  # larger files show only the 3-line-context diff
 
 Fetcher = Callable[[Path], tuple[Path, dict[str, Any]]]
+
+
+def check_summary(view: dict[str, Any]) -> dict[str, Any]:
+    """A check as the Runs drawer shows it: parts, counts per category and the most frequent rules."""
+    ch = view["check"]
+    return {
+        "name": ch.name,
+        "title": ch.title or ch.name,
+        "description": ch.description,
+        "status": ch.status.value,
+        "summary": ch.summary,
+        "parts": [{"label": p.label, "status": p.status.value, "summary": p.summary} for p in ch.parts],
+        "counts": view["counts"],
+        "top_rules": view["rules"][:8],
+        "rule_total": len(view["rules"]),
+    }
 
 
 @dataclass
@@ -286,7 +302,8 @@ def run_job(job: Job, fetch: Fetcher, cfg: JobConfig) -> None:
                 "status_counts": counts,
                 "collections_required": res.conversion.collections,
                 "result": c.result.value,
-                "checks": [{"name": ch.name, "status": ch.status.value, "summary": ch.summary} for ch in c.checks],
+                "checks": [check_summary(v) for v in check_views(c.checks)],
+                "reasons": c.reasons,
                 "rule_counts": res.conversion.rule_counts,
                 "pending_changes": sum(1 for r in rows for f in r["findings"] if f["message"].startswith(NOT_YET)),
                 "pending_files": sum(1 for r in rows if any(f["message"].startswith(NOT_YET) for f in r["findings"])),

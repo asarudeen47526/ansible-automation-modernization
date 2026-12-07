@@ -171,11 +171,53 @@ class FileVerification(Model):
     differences: list[Difference] = Field(default_factory=list)
 
 
+class IssueCategory(StrEnum):
+    """How much a check finding matters for the move to ansible-core 2.16 (reporting only)."""
+
+    BLOCKING = "blocking"  # the content will not load or run under 2.16 (syntax error, unknown module ...)
+    MIGRATION = "migration"  # 2.16 deprecations and migration rules (FQCN, deprecated syntax ...)
+    BEST_PRACTICE = "best-practice"  # style and best-practice rules of the chosen ansible-lint profile
+
+
+class CheckPart(Model):
+    """One step of a check, for example syntax-check inside loads-under-2.16."""
+
+    name: str
+    label: str
+    status: CheckStatus
+    summary: str
+    total: int | None = None  # items checked (playbooks, modules ...)
+    failed: int | None = None
+
+
+class CheckIssue(Model):
+    """One problem a check reported, with where it is and how much it matters."""
+
+    source: str  # syntax-check | list-tasks | collection-install | ansible-lint | ansible-doc | ...
+    category: IssueCategory
+    message: str
+    file: str = ""
+    line: int = 0
+    rule: str = ""  # ansible-lint rule id, e.g. fqcn[action-core]
+    severity: str = ""  # severity reported by the tool, if any
+
+
 class CheckResult(Model):
     name: str
     status: CheckStatus
     summary: str
-    details: list[str] = Field(default_factory=list)
+    details: list[str] = Field(default_factory=list)  # one line per problem (kept for older readers)
+    title: str = ""  # plain-language name
+    description: str = ""  # what passing this check proves
+    parts: list[CheckPart] = Field(default_factory=list)
+    issues: list[CheckIssue] = Field(default_factory=list)
+
+    def counts(self) -> dict[str, int]:
+        """Issues per category, always with all three keys."""
+        out = {c.value: 0 for c in IssueCategory}
+        for i in self.issues:
+            out[i.category.value] += 1
+        return out
 
 
 class TemplateReadiness(Model):
@@ -215,3 +257,4 @@ class Certificate(Model):
     notes: list[str] = Field(default_factory=list)  # INFO findings (advisories)
     platform_checklist: list[str] = Field(default_factory=list)  # catalogue items outside the repo
     catalogue: dict[str, int] = Field(default_factory=dict)  # catalogue id -> findings + changes
+    reasons: list[str] = Field(default_factory=list)  # why the result is what it is, in plain language

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 from jinja2 import Environment, PackageLoader, select_autoescape
 
@@ -14,8 +15,10 @@ from ..models import (
     BranchResult,
     BranchVerification,
     Certificate,
+    CheckResult,
     CheckStatus,
     FileStatus,
+    IssueCategory,
     Tier,
     Verdict,
 )
@@ -84,7 +87,7 @@ def certify(conv: BranchConversion, ver: BranchVerification, lob: str, routing_s
                 notes.append(text)
     for check in ver.checks:
         if check.status == CheckStatus.FAILED:
-            review_items.extend(f"[{check.name}] {d}" for d in check.details[:200])
+            review_items.extend(check_review_items(check))
     owner_items.append(
         "Run each switched job template once in check mode (--check --diff) against a "
         "non-production inventory in the 2.16 execution environment before using it for real."
@@ -101,6 +104,7 @@ def certify(conv: BranchConversion, ver: BranchVerification, lob: str, routing_s
         result = BranchResult.INCOMPLETE
     else:
         result = BranchResult.CERTIFIED
+    reasons = result_reasons(result, file_counts, ver)
     return Certificate(
         repo=conv.repo,
         lob=lob,
@@ -121,7 +125,94 @@ def certify(conv: BranchConversion, ver: BranchVerification, lob: str, routing_s
         notes=notes[:1000],
         platform_checklist=platform_checklist(conv.collections),
         catalogue=catalogue_counts(conv),
+        reasons=reasons,
     )
+
+
+def _n(n: int, word: str) -> str:
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def check_review_items(check: CheckResult) -> list[str]:
+    """Review lines for a failed check: blocking and migration problems one by one, best-practice
+    findings summarised per rule (they are style rules of the lint profile, not migration problems)."""
+    title = check.title or check.name
+    if not check.issues:
+        return [f"[{title}] {d}" for d in check.details[:200]]
+    out: list[str] = []
+    style: dict[str, set[str]] = {}
+    style_n: Counter[str] = Counter()
+    for i in check.issues:
+        if i.category == IssueCategory.BEST_PRACTICE:
+            style.setdefault(i.rule or "lint", set()).add(i.file)
+            style_n[i.rule or "lint"] += 1
+            continue
+        where = f"{i.file}:{i.line} " if i.file and i.line else (f"{i.file} " if i.file else "")
+        rule = f"{i.rule}: " if i.rule else ""
+        out.append(f"{where}[{title} · {i.category.value}] {rule}{i.message}")
+    for rule, n in style_n.most_common():
+        out.append(f"[{title} · best-practice] {rule}: {_n(n, 'finding')} in {_n(len(style[rule]), 'file')}")
+    return out[:500]
+
+
+def _is(n: int) -> str:
+    return "is" if n == 1 else "are"
+
+
+def result_reasons(result: BranchResult, counts: dict[str, int], ver: BranchVerification) -> list[str]:
+    """Why the certificate has its result, in plain language, most important first."""
+    out: list[str] = []
+    if counts["error"]:
+        out.append(f"{_n(counts['error'], 'file')} could not be read or parsed.")
+    if counts["not_certified"]:
+        n = counts["not_certified"]
+        out.append(f"{_n(n, 'file')} {_is(n)} not exact: changed beyond what the rules do.")
+    if counts["review"]:
+        n = counts["review"]
+        out.append(
+            f"{_n(n, 'file')} {'has' if n == 1 else 'have'} findings a person must review (T2/T3); "
+            "the code behind each finding was left as it was. See Needs review."
+        )
+    for c in ver.checks:
+        title = c.title or c.name
+        if c.status == CheckStatus.FAILED:
+            k = c.counts()
+            if c.issues and not k["blocking"] and not k["migration"]:
+                profile = next((p.label for p in c.parts if p.name == "ansible-lint"), "ansible-lint")
+                out.append(
+                    f"{title} failed only on {_n(k['best-practice'], 'best-practice finding')} from {profile}: "
+                    "style rules, not 2.16 migration problems. Nothing else in this check failed."
+                )
+            else:
+                out.append(f"{title} failed. {c.summary}")
+    if result == BranchResult.INCOMPLETE:
+        skipped = [c.title or c.name for c in ver.checks if c.status == CheckStatus.SKIPPED]
+        out.append("Everything that ran passed, but these checks did not run: " + ", ".join(skipped) + ".")
+    if result == BranchResult.CERTIFIED:
+        out.append("Every check passed and every Ansible file is exact.")
+    return out
+
+
+_CAT_ORDER = {IssueCategory.BLOCKING: 0, IssueCategory.MIGRATION: 1, IssueCategory.BEST_PRACTICE: 2}
+
+
+def check_views(checks: list[CheckResult]) -> list[dict[str, Any]]:
+    """Per check: counts by category, the most frequent rules, and the issues most important first."""
+    views: list[dict[str, Any]] = []
+    for c in checks:
+        n: Counter[tuple[str, str]] = Counter()
+        files: dict[tuple[str, str], set[str]] = {}
+        for i in c.issues:
+            key = (i.rule or i.source, i.category.value)
+            n[key] += 1
+            files.setdefault(key, set()).add(i.file)
+        rules = [
+            {"rule": k[0], "category": k[1], "count": v, "files": len(files[k])}
+            for k, v in sorted(n.items(), key=lambda kv: (-kv[1], kv[0][0]))
+        ]
+        issues = sorted(c.issues, key=lambda i: (_CAT_ORDER[i.category], i.file, i.line, i.rule))
+        views.append({"check": c, "counts": c.counts(), "rules": rules, "issues": issues})
+    return views
 
 
 def write_certificate(cert: Certificate, out_dir: Path, stem: str) -> tuple[Path, Path]:
@@ -129,6 +220,6 @@ def write_certificate(cert: Certificate, out_dir: Path, stem: str) -> tuple[Path
     json_path = out_dir / f"{stem}.json"
     html_path = out_dir / f"{stem}.html"
     json_path.write_text(json.dumps(cert.model_dump(mode="json"), indent=2), encoding="utf-8")
-    html = _ENV.get_template("certificate.html.j2").render(c=cert, target=TARGET)
+    html = _ENV.get_template("certificate.html.j2").render(c=cert, target=TARGET, views=check_views(cert.checks))
     html_path.write_text(html, encoding="utf-8")
     return json_path, html_path

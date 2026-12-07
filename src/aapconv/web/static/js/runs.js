@@ -262,6 +262,26 @@ function makeRunsPage(cfg) {
       ${s.type === "scm" ? `${esc(SCM[s.scm] || s.scm)} · ${esc(s.repo_url)} · branch <b>${esc(s.branch)}</b>${s.commit ? ` @ <code>${esc(s.commit.slice(0, 10))}</code>` : ""}` : `Upload · ${esc(s.filename || "")}`}
       <span class="dot">·</span>LOB ${esc(s.lob || "UNASSIGNED")}`;
   }
+  const CAT_LABEL = {blocking: "Blocking", migration: "Migration", "best-practice": "Best practice"};
+  /** One verification check: what it proves, each step, and the problems grouped by category and rule. */
+  function checkCard(c, reportUrl) {
+    const counts = c.counts || {}, total = Object.values(counts).reduce((a, b) => a + b, 0);
+    let h = `<div class="check-card ck-${esc(c.status)}-card"><div class="cc-h">${checkBadge(c.status)} <b>${esc(c.title || c.name)}</b><span class="cc-id">${esc(c.name)}</span></div>`;
+    if (c.description) h += `<div class="cc-d">${esc(c.description)}</div>`;
+    h += `<div class="cc-s">${esc(c.summary)}</div>`;
+    if ((c.parts || []).length) h += `<div class="cc-parts">${c.parts.map(p => `<div class="cc-part">${checkBadge(p.status)}<span class="cc-pl">${esc(p.label)}</span><span class="sub">${esc(p.summary)}</span></div>`).join("")}</div>`;
+    if (total) {
+      h += `<div class="cc-cats">${Object.keys(CAT_LABEL).map(k => `<span class="cat-chip cat-${k}${counts[k] ? "" : " zero"}">${CAT_LABEL[k]} <b>${esc(counts[k] || 0)}</b></span>`).join("")}</div>`;
+      const top = c.top_rules || [];
+      if (top.length) {
+        h += `<table class="cc-rules"><thead><tr><th>Most frequent</th><th>Category</th><th class="num">Findings</th><th class="num">Files</th></tr></thead><tbody>${top.map(r =>
+          `<tr><td><code>${esc(r.rule)}</code></td><td><span class="cat-dot cat-${esc(r.category)}"></span>${esc(CAT_LABEL[r.category] || r.category)}</td><td class="num">${esc(r.count)}</td><td class="num">${esc(r.files)}</td></tr>`).join("")}</tbody></table>`;
+        const more = (c.rule_total || top.length) - top.length;
+        h += `<div class="sub">${more > 0 ? `${esc(more)} more rule(s). ` : ""}Every finding with its file and line is in the <a href="${reportUrl}" target="_blank" rel="noopener">report</a>, the Findings CSV, and on each file's Checks tab.</div>`;
+      }
+    }
+    return h + `</div>`;
+  }
   const MODE_NAME = {assess: "Assessment", test: "Test of converted content", convert: "Conversion"};
   function jobHtml(j) {
     if (j.error && j.status === "missing") return `<div class="note err">${esc(j.error)}</div>`;
@@ -281,7 +301,8 @@ function makeRunsPage(cfg) {
     h += `<div class="kpis k3">${kpis.map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${esc(v ?? 0)}</div></div>`).join("")}</div>`;
     h += `<div class="row">${j.mode === "test" ? "Result" : "Certificate"} <span class="pill ${RESULT[s.result] || ""}">${esc(j.mode === "test" ? testResult(s) : s.result || "")}</span>
       <span class="grow"></span><a class="btn primary" href="/?job=${encodeURIComponent(j.id)}" data-link>Open files in Conversions →</a></div>`;
-    (s.checks || []).forEach(c => { h += `<div class="check-line">${checkBadge(c.status)} <b>${esc(c.name)}</b> <span class="sub">${esc(c.summary)}</span></div>`; });
+    if ((s.reasons || []).length) h += `<div class="why"><div class="why-h">Why this result</div><ul>${s.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>`;
+    (s.checks || []).forEach(c => { h += checkCard(c, art("report.html")); });
     if (s.result === "INCOMPLETE") h += `<div class="note warn"><b>Static equivalence passed, but some checks were not run.</b> Enable the 2.16 load checks in Settings (needs ansible-core 2.16 and ansible-lint on this server).</div>`;
     if (j.mode === "test") {
       h += s.pending_files

@@ -13,7 +13,7 @@ from typing import Any
 import jinja2
 from jinja2 import nodes
 
-from ..models import TASK_FILE_KINDS, CheckResult, CheckStatus, FileKind
+from ..models import TASK_FILE_KINDS, CheckIssue, CheckResult, CheckStatus, FileKind, IssueCategory
 from ..rules.ansible import CONDITIONAL_KEYS, Action, iter_strings, iter_tasks, line_of, task_action
 from ..yamlio import Document, YamlLoadError
 from .runner import CommandRunner
@@ -157,10 +157,42 @@ def check_modules(
             if n not in known and n not in extra:
                 details.append(f"{at} {plugin_type} '{n}' does not resolve in the 2.16 EE")
     status = CheckStatus.FAILED if details else CheckStatus.PASSED
+    issues = [_issue(d) for d in details[:500]]
+    unresolved = sum(1 for d in details if "does not resolve" in d)
+    options = sum(1 for d in details if "has no option" in d)
+    other = len(details) - unresolved - options
     summary = (
-        f"{len(names)} module(s), {len(usage.filters)} filter(s), {len(usage.tests)} test(s), "
-        f"{len(usage.lookups)} lookup(s) resolve; arguments match."
+        f"All {len(names)} module(s), {len(usage.filters)} filter(s), {len(usage.tests)} test(s) and "
+        f"{len(usage.lookups)} lookup(s) resolve in ansible-core 2.16, and every argument is a known option."
         if not details
-        else f"{len(details)} problem(s)."
+        else "Will fail at run time under 2.16: "
+        + ", ".join(
+            x
+            for x in (
+                f"{unresolved} module/plugin name(s) do not resolve" if unresolved else "",
+                f"{options} argument(s) are not options of their module" if options else "",
+                f"{other} plugin type(s) could not be listed" if other else "",
+            )
+            if x
+        )
+        + "."
     )
-    return CheckResult(name=NAME, status=status, summary=summary, details=details[:500])
+    return CheckResult(name=NAME, status=status, summary=summary, details=details[:500], issues=issues)
+
+
+_AT = re.compile(r"^(?P<file>[^\s:]+):(?P<line>\d+) (?P<msg>.*)$")
+
+
+def _issue(detail: str) -> CheckIssue:
+    m = _AT.match(detail)
+    if not m:
+        return CheckIssue(source="ansible-doc", category=IssueCategory.BLOCKING, message=detail)
+    rule = "unknown-option" if "has no option" in detail else "does-not-resolve"
+    return CheckIssue(
+        source="ansible-doc",
+        category=IssueCategory.BLOCKING,
+        file=m["file"],
+        line=int(m["line"]),
+        rule=rule,
+        message=m["msg"],
+    )

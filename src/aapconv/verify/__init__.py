@@ -13,10 +13,12 @@ from ..models import (
     TASK_FILE_KINDS,
     BranchConversion,
     BranchScan,
+    CheckIssue,
     CheckResult,
     CheckStatus,
     FileKind,
     FileVerification,
+    IssueCategory,
     TemplateReadiness,
     Verdict,
 )
@@ -62,6 +64,46 @@ def template_inventory(settings: Settings) -> TemplateInventory | None:
 
 def _skipped(name: str, why: str) -> CheckResult:
     return CheckResult(name=name, status=CheckStatus.SKIPPED, summary=why)
+
+
+# Plain-language name and what passing each check proves (shown in the certificate and the UI).
+CHECK_INFO: dict[str, tuple[str, str]] = {
+    EQUIVALENCE: (
+        "Conversion is exact",
+        "Each converted file, loaded as data the way Ansible loads it, equals the original with only the rule "
+        "changes applied. Nothing else was changed.",
+    ),
+    "loads-under-2.16": (
+        "Loads under ansible-core 2.16",
+        "The converted playbooks parse and resolve in ansible-core 2.16 (ansible-playbook --syntax-check and "
+        "--list-tasks; no host is contacted), and ansible-lint reviews the content with the chosen profile.",
+    ),
+    "modules-and-arguments": (
+        "Modules and arguments resolve",
+        "Every module, option, filter, test and lookup used exists in the 2.16 execution environment (ansible-doc).",
+    ),
+    "template-readiness": (
+        "AAP job templates ready",
+        "The AAP job templates that run this branch can be switched to the converted branch (read-only API).",
+    ),
+}
+
+
+def _equivalence_summary(total: int, differ: int, req_problem: str | None) -> str:
+    if differ:
+        text = f"{differ} of {total} Ansible file(s) differ from the original beyond the rule changes."
+    else:
+        text = f"All {total} Ansible file(s) are exact: each equals the original with only the rule changes applied."
+    if req_problem:
+        text += f" Problem: {req_problem}."
+    return text
+
+
+def describe(check: CheckResult) -> CheckResult:
+    """Fill the plain-language title and description of a check."""
+    title, text = CHECK_INFO.get(check.name, (check.name, ""))
+    check.title, check.description = check.title or title, check.description or text
+    return check
 
 
 def verify_branch(
@@ -129,12 +171,32 @@ def verify_branch(
         CheckResult(
             name=EQUIVALENCE,
             status=CheckStatus.FAILED if details else CheckStatus.PASSED,
-            summary=(
-                f"{len(verifications)} file(s) equal to normalise(original) as data."
-                if not details
-                else f"{len(review)} of {len(verifications)} file(s) differ from normalise(original)."
-            ),
+            summary=_equivalence_summary(len(verifications), len(review), req_problem),
             details=details[:500],
+            issues=[
+                CheckIssue(
+                    source="equivalence",
+                    category=IssueCategory.BLOCKING,
+                    file=v.path,
+                    rule="not-equivalent",
+                    message=f"{d.path}: expected {d.original}, found {d.converted}",
+                )
+                for v in review
+                for d in v.differences
+            ][:500]
+            + (
+                [
+                    CheckIssue(
+                        source="equivalence",
+                        category=IssueCategory.BLOCKING,
+                        file=REQUIREMENTS_PATH,
+                        rule="requirements",
+                        message=req_problem,
+                    )
+                ]
+                if req_problem
+                else []
+            ),
         )
     ]
 
@@ -179,4 +241,4 @@ def verify_branch(
             templates, scan.repo, repo_url, scan.branch, conversion.target_branch, target_paths, settings.aap.target_ee
         )
         checks.append(check)
-    return verifications, checks, ready
+    return verifications, [describe(c) for c in checks], ready

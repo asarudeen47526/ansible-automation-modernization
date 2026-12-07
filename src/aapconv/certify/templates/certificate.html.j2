@@ -17,12 +17,24 @@
   code { background: var(--chip); padding: 1px 5px; border-radius: 4px; font-size: 13px; word-break: break-all; }
   .passed { color: var(--ok); font-weight: 600; } .failed { color: var(--bad); font-weight: 600; } .not-run { color: var(--warn); font-weight: 600; }
   ul { padding-left: 20px; } li { margin: 2px 0; } .wrap { overflow-x: auto; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 12px 0; }
+  .card h3 { font-size: 15px; margin: 0; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .card p { margin: 6px 0; }
+  .cats { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .cat { background: var(--chip); border-radius: 12px; padding: 2px 10px; font-size: 13px; }
+  .cat b { font-weight: 700; } .cat.blocking b { color: var(--bad); } .cat.migration b { color: var(--warn); }
+  details summary { cursor: pointer; color: var(--muted); margin: 6px 0; }
+  .reasons li { margin: 4px 0; }
 </style>
 </head>
 <body><main>
 <h1>Conversion certificate</h1>
 <div class="muted">{{ c.repo }} &middot; branch <code>{{ c.branch }}</code> &middot; LOB {{ c.lob }} &middot; target {{ target }}</div>
 <div class="result {{ c.result.value }}">{{ c.result.value }}</div>
+{% if c.reasons %}
+<h2>Why this result</h2>
+<ul class="reasons">{% for r in c.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+{% endif %}
 
 <div class="wrap"><table>
   <tr><th>Source commit</th><td><code>{{ c.source_commit or "n/a" }}</code></td></tr>
@@ -33,14 +45,35 @@
 </table></div>
 
 <h2>Checks</h2>
-<div class="wrap"><table>
-  <tr><th>Check</th><th>Status</th><th>Summary</th></tr>
-  {% for ch in c.checks %}
-  <tr><td>{{ ch.name }}</td><td class="{{ ch.status.value }}">{{ ch.status.value }}</td><td>{{ ch.summary }}
-    {% if ch.details %}<ul>{% for d in ch.details[:50] %}<li><code>{{ d }}</code></li>{% endfor %}</ul>{% if ch.details|length > 50 %}<span class="muted">and {{ ch.details|length - 50 }} more (see JSON)</span>{% endif %}{% endif %}
-  </td></tr>
-  {% endfor %}
-</table></div>
+{% set CAT = {"blocking": "Blocking", "migration": "Migration", "best-practice": "Best practice"} %}
+{% for v in views %}{% set ch = v.check %}
+<div class="card">
+  <h3><span>{{ ch.title or ch.name }}</span> <span class="{{ ch.status.value }}">{{ {"passed": "Pass", "failed": "Fail", "not-run": "Not run"}.get(ch.status.value, ch.status.value) }}</span> <span class="muted" style="font-weight:400;font-size:13px">{{ ch.name }}</span></h3>
+  {% if ch.description %}<p class="muted">{{ ch.description }}</p>{% endif %}
+  <p>{{ ch.summary }}</p>
+  {% if ch.parts %}<div class="wrap"><table>
+    <tr><th>Step</th><th>Status</th><th>Result</th></tr>
+    {% for p in ch.parts %}<tr><td>{{ p.label }}</td><td class="{{ p.status.value }}">{{ {"passed": "Pass", "failed": "Fail", "not-run": "Not run"}.get(p.status.value, p.status.value) }}</td><td>{{ p.summary }}</td></tr>{% endfor %}
+  </table></div>{% endif %}
+  {% if v.issues %}
+  <div class="cats">{% for k, n in v.counts.items() %}<span class="cat {{ k }}">{{ CAT[k] }}: <b>{{ n }}</b></span>{% endfor %}</div>
+  <div class="wrap"><table>
+    <tr><th>Rule</th><th>Category</th><th>Findings</th><th>Files</th></tr>
+    {% for r in v.rules[:25] %}<tr><td><code>{{ r.rule }}</code></td><td>{{ CAT[r.category] }}</td><td>{{ r.count }}</td><td>{{ r.files }}</td></tr>{% endfor %}
+  </table></div>
+  {% if v.rules|length > 25 %}<span class="muted">and {{ v.rules|length - 25 }} more rules</span>{% endif %}
+  <details><summary>All {{ v.issues|length }} finding(s), most important first</summary>
+  <div class="wrap"><table>
+    <tr><th>Category</th><th>Location</th><th>Rule</th><th>Message</th></tr>
+    {% for i in v.issues[:300] %}<tr><td>{{ CAT[i.category.value] }}</td><td><code>{{ i.file or "-" }}{% if i.line %}:{{ i.line }}{% endif %}</code></td><td><code>{{ i.rule or i.source }}</code></td><td>{{ i.message }}</td></tr>{% endfor %}
+  </table></div>
+  {% if v.issues|length > 300 %}<span class="muted">and {{ v.issues|length - 300 }} more (see JSON)</span>{% endif %}
+  </details>
+  {% elif ch.details %}
+  <ul>{% for d in ch.details[:50] %}<li><code>{{ d }}</code></li>{% endfor %}</ul>{% if ch.details|length > 50 %}<span class="muted">and {{ ch.details|length - 50 }} more (see JSON)</span>{% endif %}
+  {% endif %}
+</div>
+{% endfor %}
 
 <h2>Job templates ready to switch</h2>
 {% if c.templates_ready %}
