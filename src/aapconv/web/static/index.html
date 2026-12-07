@@ -7,37 +7,64 @@
 <link rel="stylesheet" href="/static/app.css?v=__ASSET_VERSION__">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-files" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-coverage" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></symbol>
+  <symbol id="i-runs" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></symbol>
+  <symbol id="i-test" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></symbol>
+  <symbol id="i-rules" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M4 17a2 2 0 0 1 2-2h12M8 7h6M8 10h4"/></symbol>
+  <symbol id="i-arch" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="8.5" y="14" width="7" height="7" rx="1"/><path d="M6.5 10v2h11v-2M12 12v2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m0 0-4-4m4 4 4-4"/><path d="M4 18v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24"><path d="m7 4 5 5 5-5M7 20l5-5 5 5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+</svg>
 <header class="top">
-  <a class="brand" href="/" data-link><b>accenture</b><span>aapconv</span><small>Ansible 2.9 → ansible-core 2.16</small></a>
+  <a class="brand" href="/" data-link aria-label="aapconv home"><b>accenture</b><span>aapconv</span><small>Ansible 2.9 → ansible-core 2.16</small></a>
   <form class="gsearch" role="search" onsubmit="event.preventDefault();globalSearch($('#gsearch').value)">
     <label class="sr" for="gsearch">Search files or rule IDs</label>
+    <span class="si"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></span>
     <input id="gsearch" type="search" placeholder="Search file paths, or a rule ID such as R1 or C212-06" autocomplete="off">
     <kbd aria-hidden="true">/</kbd>
   </form>
-  <span class="ver" id="appVer"></span>
+  <div class="top-status" aria-live="polite">
+    <span class="tchip" id="engineChip" title="Conversion engine"><span class="led"></span>Engine <b>…</b></span>
+    <span class="tchip opt" id="checksChip" title="Static load checks (syntax-check, ansible-lint, ansible-doc)"><span class="led"></span>Load checks <b>…</b></span>
+    <span class="tchip opt" title="Target platform"><b>ansible-core 2.16</b></span>
+    <span class="ver" id="appVer"></span>
+  </div>
 </header>
 
 <div class="layout">
 <nav class="nav" aria-label="Pages">
-  <div class="grp">MODERNIZE</div>
-  <a href="/" data-link><span class="ic" aria-hidden="true">▤</span>Conversions</a>
-  <a href="/coverage" data-link><span class="ic" aria-hidden="true">◎</span>Coverage</a>
-  <a href="/runs" data-link><span class="ic" aria-hidden="true">▶</span>Runs</a>
-  <a href="/test" data-link><span class="ic" aria-hidden="true">✓</span>Test converted</a>
-  <div class="grp">LEARN</div>
-  <a href="/rules" data-link><span class="ic" aria-hidden="true">§</span>Rules &amp; examples</a>
-  <a href="/architecture" data-link><span class="ic" aria-hidden="true">◇</span>Architecture</a>
-  <div class="grp">ADMIN</div>
-  <a href="/settings" data-link><span class="ic" aria-hidden="true">⚙</span>Settings</a>
+  <div class="grp">Modernize</div>
+  <a href="/" data-link><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-files"/></svg></span><span class="lbl">Conversions</span></a>
+  <a href="/coverage" data-link><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-coverage"/></svg></span><span class="lbl">Coverage</span></a>
+  <a href="/runs" data-link><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-runs"/></svg></span><span class="lbl">Runs</span></a>
+  <a href="/test" data-link><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-test"/></svg></span><span class="lbl">Test converted</span></a>
+  <div class="grp">Learn</div>
+  <a href="/rules" data-link><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-rules"/></svg></span><span class="lbl">Rules &amp; examples</span></a>
+  <a href="/architecture" data-link><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-arch"/></svg></span><span class="lbl">Architecture</span></a>
+  <div class="grp">Administration</div>
+  <a href="/settings" data-link><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></span><span class="lbl">Settings</span></a>
+  <div class="nav-foot">
+    <div class="assure"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><span>Static analysis only. Nothing runs against hosts or AAP; source branches are never modified.</span></div>
+    <button class="nav-toggle" id="navToggle" type="button" aria-label="Collapse navigation" aria-expanded="true"><svg class="i" aria-hidden="true"><use href="#i-chev-left"/></svg><span>Collapse</span></button>
+  </div>
 </nav>
 
 <main id="main">
 
 <!-- ======================= Conversions ======================= -->
 <section id="page-conversions" class="page" data-title="Conversions" aria-labelledby="h-conv">
-  <div class="page-head"><div><h1 id="h-conv">Conversions</h1>
+  <div class="page-head"><div><div class="crumb"><b>aapconv</b>/<span>Modernize</span></div><h1 id="h-conv">Conversions</h1>
     <p>Every file of the latest run of each repository and branch. Select a file to see its diff against <code>aap216/&lt;branch&gt;</code>, findings, checks and certificate.</p></div>
-    <div class="row"><button class="btn ghost" id="f_refresh" type="button">↻ Refresh</button><a class="btn primary" href="/runs?new=1" data-link>+ New conversion</a></div></div>
+    <div class="row"><button class="btn ghost" id="f_refresh" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button><a class="btn primary" href="/runs?new=1" data-link><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New conversion</a></div></div>
   <div class="kpis" id="convSummary" aria-live="polite"></div>
   <div class="filters" role="search" aria-label="Filter files">
     <label class="sr" for="f_lob">LOB</label><select id="f_lob"></select>
@@ -45,7 +72,7 @@
     <label class="sr" for="f_branch">Branch</label><select id="f_branch"></select>
     <label class="sr" for="f_status">Status</label>
     <select id="f_status"><option value="">All statuses</option><option value="CERTIFIED">Certified</option><option value="REVIEW">Review</option><option value="NOT_CONVERTED">Not converted</option></select>
-    <label class="sr" for="f_rule">Rule ID</label><input class="t rule" id="f_rule" list="ruleList" placeholder="Rule ID" autocomplete="off"><datalist id="ruleList"></datalist>
+    <label class="sr" for="f_rule">Rule ID</label><input class="t rule" id="f_rule" list="f_ruleList" placeholder="Rule ID" autocomplete="off"><datalist id="f_ruleList"></datalist>
     <label class="sr" for="f_tier">Finding tier</label>
     <select id="f_tier"><option value="">All tiers</option><option value="T1">T1 findings</option><option value="T2">T2 findings</option><option value="T3">T3 findings</option><option value="INFO">INFO findings</option></select>
     <label class="sr" for="f_q">Search file path</label><input class="t search" id="f_q" type="search" placeholder="Search file path…" autocomplete="off">
@@ -58,7 +85,7 @@
 
 <!-- ======================= Coverage ======================= -->
 <section id="page-coverage" class="page hidden" data-title="Coverage" aria-labelledby="h-cov">
-  <div class="page-head"><div><h1 id="h-cov">Porting guide coverage</h1>
+  <div class="page-head"><div><div class="crumb"><b>aapconv</b>/<span>Modernize</span></div><h1 id="h-cov">Porting guide coverage</h1>
     <p>Every item of the Ansible 2.10–2.16 porting guides, in the guides' own order and headings, and the rules mapped to each.
       Data: <code>data/porting_guide_coverage.yaml</code> and <code>data/ansible_2.9_to_2.16_rules.yaml</code>.</p></div></div>
   <div id="covBanner"></div>
@@ -71,34 +98,34 @@
     <label class="sr" for="cov_scope">Scope</label><select id="cov_scope"></select>
     <label class="sr" for="cov_q">Search items and rule IDs</label><input class="t search" id="cov_q" type="search" placeholder="Search item text or rule ID…" autocomplete="off">
     <button class="btn ghost" id="cov_clear" type="button">Clear</button>
-    <button class="btn ghost" id="cov_expand" type="button">Expand all</button>
-    <button class="btn ghost" id="cov_collapse" type="button">Collapse all</button>
-    <button class="btn ghost" id="cov_csv" type="button">⬇ Export CSV</button>
+    <button class="btn ghost" id="cov_expand" type="button"><svg class="i" aria-hidden="true"><use href="#i-expand"/></svg>Expand all</button>
+    <button class="btn ghost" id="cov_collapse" type="button"><svg class="i" aria-hidden="true"><use href="#i-collapse"/></svg>Collapse all</button>
+    <button class="btn ghost" id="cov_csv" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Export CSV</button>
   </div>
   <div id="covBody" role="tabpanel"><div class="empty">Loading…</div></div>
 </section>
 
 <!-- ======================= Runs ======================= -->
 <section id="page-runs" class="page hidden" data-title="Runs" aria-labelledby="h-runs">
-  <div class="page-head"><div><h1 id="h-runs">Runs</h1>
+  <div class="page-head"><div><div class="crumb"><b>aapconv</b>/<span>Modernize</span></div><h1 id="h-runs">Runs</h1>
     <p>Each run converts one repository (upload of a .zip, files or a folder, or an SCM branch), verifies it statically and writes a certificate. Nothing is run against hosts or AAP.</p></div>
-    <button class="btn primary" id="runNew" type="button">+ New conversion</button></div>
+    <button class="btn primary" id="runNew" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New conversion</button></div>
   <div class="table-wrap" id="runTable"><div class="empty">Loading…</div></div>
 </section>
 
 <!-- ======================= Test converted content ======================= -->
 <section id="page-test" class="page hidden" data-title="Test converted" aria-labelledby="h-test">
-  <div class="page-head"><div><h1 id="h-test">Test converted content</h1>
+  <div class="page-head"><div><div class="crumb"><b>aapconv</b>/<span>Modernize</span></div><h1 id="h-test">Test converted content</h1>
     <p>Upload converted files, a folder or a .zip, or pick an <code>aap216/&lt;branch&gt;</code> branch, and check it against ansible-core 2.16:
       every rule (anything a rule would still change is reported as <b>not yet converted</b>), equivalence, and the static load checks enabled in Settings.
       Nothing is changed and nothing is run against hosts or AAP. Test runs do not replace conversion results on the Conversions page.</p></div>
-    <button class="btn primary" id="testNew" type="button">+ New test</button></div>
+    <button class="btn primary" id="testNew" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New test</button></div>
   <div class="table-wrap" id="testTable"><div class="empty">Loading…</div></div>
 </section>
 
 <!-- ======================= Rules ======================= -->
 <section id="page-rules" class="page hidden" data-title="Rules &amp; examples" aria-labelledby="h-rules">
-  <div class="page-head"><div><h1 id="h-rules">Rules &amp; examples</h1>
+  <div class="page-head"><div><div class="crumb"><b>aapconv</b>/<span>Learn</span></div><h1 id="h-rules">Rules &amp; examples</h1>
     <p>Every change comes from one of these rules, applied in the order shown. Each rule implements one or more catalogue entries
       (<code>data/ansible_2.9_to_2.16_rules.yaml</code>). The examples are the tool's own test cases: <b>before → after</b> is checked byte for byte,
       <b>review</b> cases must stay unchanged and be flagged, <b>no change</b> cases must stay unchanged with no finding.</p></div></div>
@@ -120,7 +147,7 @@
 
 <!-- ======================= Architecture ======================= -->
 <section id="page-architecture" class="page hidden arch" data-title="Architecture" aria-labelledby="h-arch">
-  <div class="page-head"><div><h1 id="h-arch">How the tool works</h1>
+  <div class="page-head"><div><div class="crumb"><b>aapconv</b>/<span>Learn</span></div><h1 id="h-arch">How the tool works</h1>
     <p>A deterministic pipeline that runs per repository and branch. No AI and no guessing: every change comes from a named rule,
       and anything that cannot be changed with certainty is left as it is and flagged for review. Nothing is ever run against managed hosts or AAP.</p></div></div>
   <div class="card">
@@ -194,11 +221,11 @@
 
 <!-- ======================= Settings ======================= -->
 <section id="page-settings" class="page hidden" data-title="Settings" aria-labelledby="h-set">
-  <div class="page-head"><div><h1 id="h-set">Settings</h1></div></div>
+  <div class="page-head"><div><div class="crumb"><b>aapconv</b>/<span>Administration</span></div><h1 id="h-set">Settings</h1></div></div>
   <div class="sgrid">
     <section class="card">
       <div class="row" style="justify-content:space-between"><h2 style="margin:0">SCM connectors</h2>
-        <button class="btn ghost" onclick="editConn()">+ Add connector</button></div>
+        <button class="btn ghost" onclick="editConn()"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add connector</button></div>
       <p class="hint" style="margin:6px 0 14px">Connectors store the server address and an access token used to pull repositories. Tokens are encrypted and are never shown again after saving.</p>
       <div id="connList"></div>
     </section>
@@ -261,7 +288,7 @@
       ${l.map((s, k) => `<text x="${x + 80}" y="${126 + k * 20}" text-anchor="middle" class="sm">${esc(s)}</text>`).join("")}
       ${i < 5 ? `<path d="M${x + 162} 124 H${x + 182}" class="arr" marker-end="url(#ah)"/>` : ""}`; }).join("");
 })();
-api("/api/health").then(h => { $("#appVer").textContent = `v${h.version} · target ${h.target}`; }).catch(() => {});
+health();
 document.addEventListener("DOMContentLoaded", route);
 </script>
 </body>

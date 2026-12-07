@@ -33,6 +33,37 @@ const Prefs = {
   set(k, v) { try { localStorage.setItem("aapconv." + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } },
 };
 
+/** An icon from the SVG sprite in index.html. */
+const IC = name => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+/* ---------------- shell: status chips and collapsible navigation ---------------- */
+function setChip(sel, state, text) {
+  const c = $(sel); if (!c) return;
+  c.querySelector(".led").className = "led " + state;
+  c.querySelector("b").textContent = text;
+}
+async function health() {
+  try {
+    const h = await api("/api/health");
+    $("#appVer").textContent = `v${h.version}`;
+    setChip("#engineChip", h.engine_ready ? "ok" : "err", h.engine_ready ? "Ready" : "Not ready");
+    setChip("#checksChip", h.load_checks ? "ok" : "warn", h.load_checks ? "Available" : "Not installed");
+  } catch (e) {
+    setChip("#engineChip", "err", "Unreachable");
+  }
+}
+function setNavCollapsed(on) {
+  document.body.classList.toggle("nav-c", on);
+  const t = $("#navToggle");
+  if (t) { t.setAttribute("aria-expanded", String(!on)); t.setAttribute("aria-label", on ? "Expand navigation" : "Collapse navigation"); }
+  Prefs.set("navCollapsed", on);
+}
+document.addEventListener("DOMContentLoaded", () => {
+  $$(".nav a").forEach(a => { const l = a.querySelector(".lbl"); if (l) a.title = l.textContent; });
+  setNavCollapsed(!!Prefs.get("navCollapsed", false));
+  $("#navToggle")?.addEventListener("click", () => setNavCollapsed(!document.body.classList.contains("nav-c")));
+});
+
 /* ---------------- URL state ---------------- */
 const qs = () => new URLSearchParams(location.search);
 /** Merge `changes` into the query string (null/"" removes a key). push=true adds a history entry. */

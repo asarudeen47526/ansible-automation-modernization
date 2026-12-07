@@ -474,3 +474,31 @@ def test_runs_form_rejects_zip_with_files(page: Any) -> None:
     )
     assert "not both" in page.inner_text("#drawer-run #startErr")
     assert page.is_disabled("#drawer-run #start")
+
+
+# ---------------------------------------------------------------- shell: theme details
+def test_rules_page_lists_rules_and_conversions_keeps_its_rule_autocomplete(page: Any) -> None:
+    # the Rules list and the Conversions rule-ID datalist once shared an id; each must render into its own element
+    page.goto("/rules")
+    page.wait_for_selector("#page-rules #ruleList .ritem")
+    assert page.locator("#page-rules #ruleList .ritem").count() >= 50
+    page.goto("/")
+    page.wait_for_selector("#convTable tbody tr[data-id]")
+    page.wait_for_function("document.querySelectorAll('#f_ruleList option').length > 0")
+    assert page.locator("#f_ruleList .ritem").count() == 0
+
+
+def test_navigation_collapses_and_status_chips(page: Any) -> None:
+    page.goto("/")
+    page.wait_for_selector("#convTable tbody tr[data-id]")
+    page.wait_for_function("document.querySelector('#engineChip b').textContent === 'Ready'")
+    wide = page.locator(".nav").bounding_box()["width"]
+    page.click("#navToggle")
+    assert page.get_attribute("#navToggle", "aria-expanded") == "false"
+    assert page.locator(".nav").bounding_box()["width"] < wide / 2
+    assert page.get_attribute('.nav a[href="/coverage"]', "title") == "Coverage"
+    page.reload()
+    page.wait_for_selector("#convTable tbody tr[data-id]")
+    assert page.evaluate("document.body.classList.contains('nav-c')"), "the choice is remembered"
+    page.click("#navToggle")
+    assert not page.evaluate("document.body.classList.contains('nav-c')")

@@ -55,7 +55,7 @@ const Conv = (() => {
     opt("#f_lob", f.lobs, "All LOBs");
     opt("#f_repo", f.repos, "All repos");
     opt("#f_branch", f.branches, "All branches");
-    $("#ruleList").innerHTML = f.rules.map(r => `<option value="${esc(r)}">`).join("");
+    $("#f_ruleList").innerHTML = f.rules.map(r => `<option value="${esc(r)}">`).join("");
   }
 
   function renderSummary(s) {
@@ -231,7 +231,7 @@ const Conv = (() => {
     const d = f.full_diff || f.diff;
     const left = `Original · ${j.branch}`, right = `Converted · aap216/${j.branch}`;
     const dl = j.mode === "convert"
-      ? `<a class="btn ghost" href="/api/jobs/${encodeURIComponent(j.job)}/converted/${f.path.split("/").map(encodeURIComponent).join("/")}">⬇ Download converted file</a>` : "";
+      ? `<a class="btn ghost" href="/api/jobs/${encodeURIComponent(j.job)}/converted/${f.path.split("/").map(encodeURIComponent).join("/")}">${IC("download")}Download converted file</a>` : "";
     let h = `<div class="toolbar"><div class="seg-tabs" role="group" aria-label="Diff view">
         <button class="${diffView === "sbs" ? "on" : ""}" aria-pressed="${diffView === "sbs"}" onclick="Conv.setDiffView('sbs')">Side by side</button>
         <button class="${diffView === "uni" ? "on" : ""}" aria-pressed="${diffView === "uni"}" onclick="Conv.setDiffView('uni')">Unified</button></div>
@@ -277,7 +277,7 @@ const Conv = (() => {
     const RES = {CERTIFIED: "s-ok", INCOMPLETE: "s-warn", REVIEW: "s-review"};
     const fc = c.file_counts || {};
     return `<div class="row"><span class="pill ${RES[c.result] || ""}" style="font-size:13px">${esc(c.result || "–")}</span>
-        <span class="grow"></span><a class="btn ghost" href="${art("certificate.json")}">⬇ Certificate JSON</a>
+        <span class="grow"></span><a class="btn ghost" href="${art("certificate.json")}">${IC("download")}Certificate JSON</a>
         <a class="btn ghost" href="${art("report.html")}" target="_blank" rel="noopener">Certificate HTML ↗</a></div>
       <dl class="meta"><dt>Repository</dt><dd>${esc(c.repo)}</dd><dt>LOB</dt><dd>${esc(c.lob)}</dd><dt>Branch</dt><dd>${esc(c.branch)}</dd>
         <dt>Target branch</dt><dd>${esc(c.target_branch || `aap216/${c.branch}`)}</dd><dt>Source commit</dt><dd>${c.source_commit ? `<code>${esc(c.source_commit)}</code>` : "–"}</dd>

@@ -291,12 +291,12 @@ function makeRunsPage(cfg) {
       h += j.mode === "convert"
         ? `<div class="dlbar"><div class="txt"><b>Converted repository is ready.</b> The whole repository with every rule change applied
             (${esc(sc.converted || 0)} converted, ${esc(sc.review || 0)} need review). In files that need review, the certain changes are applied and the flagged code is left as it was for you to fix.</div>
-            <a class="btn primary" href="${art("converted-repo.zip")}">⬇ Download converted repository (.zip)</a></div>`
+            <a class="btn primary" href="${art("converted-repo.zip")}">${IC("download")}Download converted repository (.zip)</a></div>`
         : `<div class="note warn">Assessment mode reports findings only and produces no converted files. Start a new run in <b>Convert</b> mode to download the converted repository.</div>`;
     }
     h += `<div class="row" style="margin-top:12px"><a class="btn ghost" href="${art("report.html")}" target="_blank" rel="noopener">${j.mode === "test" ? "Test report" : "Certificate"} ↗</a>
-      <a class="btn ghost" href="${art("certificate.json")}">⬇ ${j.mode === "test" ? "Report" : "Certificate"} JSON</a>${j.mode === "test" ? "" : `<a class="btn ghost" href="${art("migration.patch")}">⬇ Patch</a>`}
-      <a class="btn ghost" href="${art("findings.csv")}">⬇ Findings CSV</a>
+      <a class="btn ghost" href="${art("certificate.json")}">${IC("download")}${j.mode === "test" ? "Report" : "Certificate"} JSON</a>${j.mode === "test" ? "" : `<a class="btn ghost" href="${art("migration.patch")}">${IC("download")}Patch</a>`}
+      <a class="btn ghost" href="${art("findings.csv")}">${IC("download")}Findings CSV</a>
       <span class="grow"></span><button class="btn danger" type="button" data-del="${esc(j.id)}">Delete run</button></div>`;
     if ((s.collections_required || []).length) h += `<div class="sub" style="margin-top:12px"><b>Collections required in the target environment:</b> ${s.collections_required.map(c => `<code>${esc(c)}</code>`).join(" ")}</div>`;
     return h;
