@@ -243,11 +243,26 @@ def convert_dir(
     out: Annotated[Path, typer.Option("--out", "-o", help="Output directory.")],
     config: ConfigOpt = None,
     fail_on: Annotated[str, typer.Option(help="review | never")] = "never",
+    approvals: Annotated[
+        Path | None,
+        typer.Option(help="JSON list of approved fixes (as exported from the web UI's approvals.json) to apply."),
+    ] = None,
 ) -> None:
     """Convert a plain directory (no git) into OUT/converted, with ledger and certificate."""
+    from .models import Approval
+
     settings, routing = _setup(config)
+    approved = (
+        [Approval.model_validate(a) for a in json.loads(approvals.read_text(encoding="utf-8"))] if approvals else []
+    )
     res = run_directory(
-        source.resolve(), out.resolve(), source.resolve().name, settings, routing, runner=runner_for(settings)
+        source.resolve(),
+        out.resolve(),
+        source.resolve().name,
+        settings,
+        routing,
+        runner=runner_for(settings),
+        approvals=[a for a in approved if a.path],
     )
     out.mkdir(parents=True, exist_ok=True)
     files = [*res.conversion.files, *([res.conversion.requirements] if res.conversion.requirements else [])]
@@ -263,6 +278,8 @@ def convert_dir(
         f"{c.result.value}: {c.file_counts['converted']} converted, {c.file_counts['review']} review, "
         f"{c.file_counts['certified']}/{c.file_counts['ansible_files']} certified -> {out}"
     )
+    if approved:
+        console.print(f"approved fixes applied: {len(c.approved_fixes)} of {len(approved)}")
     if fail_on == "review" and c.result == BranchResult.REVIEW:
         raise typer.Exit(1)
 

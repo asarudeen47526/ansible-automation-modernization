@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -11,6 +12,7 @@ from jinja2 import Environment, PackageLoader, select_autoescape
 
 from .. import TARGET, __version__
 from ..models import (
+    Approval,
     BranchConversion,
     BranchResult,
     BranchVerification,
@@ -93,6 +95,12 @@ def certify(conv: BranchConversion, ver: BranchVerification, lob: str, routing_s
     for check in ver.checks:
         if check.status == CheckStatus.FAILED or any(i.category == IssueCategory.ENVIRONMENT for i in check.issues):
             review_items.extend(check_review_items(check))
+    approved_fixes = [approval_line(a) for a in conv.approved]
+    if approved_fixes:
+        owner_items.append(
+            f"Test the {_n(len(approved_fixes), 'approved fix', 'approved fixes')} listed under Approved fixes: "
+            "they change behaviour on purpose (a person chose them), so the static checks cannot prove them."
+        )
     owner_items.append(
         "Run each switched job template once in check mode (--check --diff) against a "
         "non-production inventory in the 2.16 execution environment before using it for real."
@@ -131,11 +139,19 @@ def certify(conv: BranchConversion, ver: BranchVerification, lob: str, routing_s
         platform_checklist=platform_checklist(conv.collections),
         catalogue=catalogue_counts(conv),
         reasons=reasons,
+        approved_fixes=approved_fixes,
     )
 
 
-def _n(n: int, word: str) -> str:
-    return f"{n} {word}{'' if n == 1 else 's'}"
+def _n(n: int, word: str, plural: str | None = None) -> str:
+    return f"{n} {word if n == 1 else (plural or word + 's')}"
+
+
+def approval_line(a: Approval) -> str:
+    when = time.strftime("%Y-%m-%d %H:%M", time.localtime(a.approved_at))
+    what = a.title or "hand edit"
+    note = f" Note: {a.note}" if a.note else ""
+    return f"{a.path}:{a.line} [{a.rule_id}] {what}: approved by {a.approved_by} on {when} (fix {a.id}).{note}"
 
 
 def check_review_items(check: CheckResult) -> list[str]:
@@ -196,6 +212,12 @@ def result_reasons(
             f"{_n(n, 'file')} {'needs' if n == 1 else 'need'} a person: the rules found code they cannot convert "
             f"with certainty and left it as it was{': ' + listed if listed else ''}. These count as Needs review "
             "even though the file passes the exactness check."
+        )
+    if ver.files and any(v.approved for v in ver.files):
+        n = sum(1 for v in ver.files if v.approved)
+        out.append(
+            f"{_n(n, 'file')} {'has' if n == 1 else 'have'} fixes approved by a person (see Approved fixes). They "
+            "change behaviour on purpose; verification proved they are the only changes beyond the rules."
         )
     style: list[str] = []
     env_checks: list[str] = []

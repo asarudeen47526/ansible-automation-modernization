@@ -21,7 +21,8 @@ from .. import TARGET, __version__
 from ..certify import check_views, write_certificate
 from ..config import Settings
 from ..engine.pipeline import NOT_YET, DirectoryResult, ledger_csv, run_directory
-from ..models import FileStatus, Tier
+from ..engine.suggest import suggestions_for
+from ..models import Approval, FileStatus, Tier
 from ..rules.routing import RoutingTable
 from ..verify.runner import CommandRunner
 from .index import UPLOAD_BRANCH, index_rows, job_meta
@@ -83,6 +84,7 @@ class JobConfig:
     routing: RoutingTable
     runner: CommandRunner | None
     mode: str = "convert"
+    approvals: list[Approval] = field(default_factory=list)  # approved fixes to apply (convert mode)
 
 
 @dataclass
@@ -196,8 +198,23 @@ def dir_fetcher(tmp: Path, label: str) -> Fetcher:
 def _zip_dir(src: Path, out: Path) -> None:
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for p in sorted(src.rglob("*")):
-            if p.is_file():
-                z.write(p, p.relative_to(src))
+            if p.is_file() and ".git" not in p.relative_to(src).parts:
+                z.write(p, p.relative_to(src).as_posix())
+
+
+SOURCE_ZIP = "source.zip"  # the job's input, kept so approved fixes can be applied by a new run
+REVIEW_TEXTS = "review-texts.json"  # the file text each suggestion was made from (what the reviewer saw)
+
+
+def _suggest(
+    rule: str, tier: Tier, source: str | None, text: str | None, line: int, message: str
+) -> list[dict[str, Any]]:
+    """Fixes for a T2/T3 finding, on ``text`` (what the reviewer sees); ``line`` refers to ``source``."""
+    if tier not in (Tier.T2, Tier.T3) or text is None or len(text) > FULL_DIFF_MAX:
+        return []
+    if source is not None and len(source) > FULL_DIFF_MAX:
+        source = None
+    return [s.model_dump() for s in suggestions_for(rule, source, text, line, message)]
 
 
 def ui_rows(res: DirectoryResult, read: Callable[[str], str] | None = None) -> list[dict[str, Any]]:
@@ -230,6 +247,12 @@ def ui_rows(res: DirectoryResult, read: Callable[[str], str] | None = None) -> l
         if new is not None and new != old and len(old or "") + len(new) <= FULL_DIFF_MAX:
             a, b = (old or "").splitlines(True), new.splitlines(True)
             full_diff = "".join(difflib.unified_diff(a, b, f"a/{r.path}", f"b/{r.path}", n=max(len(a), len(b))))
+        current = new if new is not None else None
+        if current is None and read is not None and any(f.tier in (Tier.T2, Tier.T3) for f in r.findings):
+            try:
+                current = read(r.path)
+            except (OSError, UnicodeDecodeError):
+                current = None
         source = None
         if not full_diff and r.findings and read is not None:
             try:
@@ -257,6 +280,9 @@ def ui_rows(res: DirectoryResult, read: Callable[[str], str] | None = None) -> l
                         "tier": f.tier.value,
                         "severity": SEVERITY[f.tier],
                         "message": f.message,
+                        "suggestions": _suggest(
+                            f.rule_id, f.tier, old if new is not None else None, current, f.line, f.message
+                        ),
                     }
                     for f in r.findings
                 ],
@@ -277,6 +303,7 @@ def run_job(job: Job, fetch: Fetcher, cfg: JobConfig) -> None:
         job.emit("Retrieving repository.", "Retrieving repository")
         repo, meta = fetch(job.workdir)
         job.source.update(meta)
+        _zip_dir(repo, job.workdir / SOURCE_ZIP)
         job.emit("Analyzing repository.", "Analyzing")
         out = job.workdir / "output"
         shutil.rmtree(out, ignore_errors=True)
@@ -299,10 +326,17 @@ def run_job(job: Job, fetch: Fetcher, cfg: JobConfig) -> None:
             branch=str(job.source.get("branch") or UPLOAD_BRANCH),
             lob=str(job.source.get("lob") or "UNASSIGNED"),
             test_only=test,
+            approvals=cfg.approvals if cfg.mode == "convert" else (),
         )
         job.emit("Verification finished.", "Validating")
         job.emit("Preparing results.", "Preparing results")
         rows = ui_rows(res, lambda p: (repo / p).read_text(encoding="utf-8"))
+        review_texts = {}
+        for r in rows:
+            if any(f["suggestions"] for f in r["findings"]):
+                text = res.converted.get(r["path"])
+                review_texts[r["path"]] = text if text is not None else (repo / r["path"]).read_text(encoding="utf-8")
+        (out / REVIEW_TEXTS).write_text(json.dumps(review_texts), encoding="utf-8")
         files = [*res.conversion.files, *([res.conversion.requirements] if res.conversion.requirements else [])]
         (out / "findings.csv").write_text(ledger_csv(files), encoding="utf-8")
         (out / "migration.patch").write_text(res.patch, encoding="utf-8")
@@ -330,6 +364,8 @@ def run_job(job: Job, fetch: Fetcher, cfg: JobConfig) -> None:
                 "pending_changes": sum(1 for r in rows for f in r["findings"] if f["message"].startswith(NOT_YET)),
                 "pending_files": sum(1 for r in rows if any(f["message"].startswith(NOT_YET) for f in r["findings"])),
                 "validated": True,
+                "approved_fixes": c.approved_fixes,
+                "approvals_offered": len(cfg.approvals),
                 **file_readiness(rows, c.checks),
             }
         )

@@ -20,13 +20,16 @@ from pydantic import BaseModel
 
 from .. import TARGET, __version__
 from ..config import load_settings
+from ..engine.approvals import apply_approvals
 from ..log import get_logger
+from ..models import Approval
 from ..rules.coverage import CoverageState, build_report, load_state
 from ..rules.routing import RoutingTable
 from ..verify.runner import LocalRunner
 from . import scm
-from .index import FileIndex, expand_rule, file_detail, load_results
-from .jobs import JobConfig, JobManager, dir_fetcher, safe_relpath, zip_fetcher
+from .approvals import MAX_NAME, MAX_TEXT, ApprovalStore
+from .index import FileIndex, expand_rule, file_detail, job_meta, load_results
+from .jobs import REVIEW_TEXTS, SOURCE_ZIP, JobConfig, JobManager, dir_fetcher, safe_relpath, zip_fetcher
 
 DATA = Path(os.environ.get("AAPCONV_DATA_DIR", Path.home() / ".aapconv"))
 CONFIG = os.environ.get("AAPCONV_CONFIG")
@@ -60,6 +63,7 @@ app = FastAPI(title="aapconv", version=__version__)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 manager = JobManager(DATA / "jobs", int(os.environ.get("AAPCONV_PARALLEL_JOBS", "2")))
 store = scm.ConnectorStore(DATA)
+approvals = ApprovalStore(DATA / "approvals.json")
 files_index = FileIndex()
 _settings_lock = threading.Lock()
 _cache: dict[str, Any] = {}
@@ -403,6 +407,96 @@ def create_scm_job(body: ScmJobIn) -> dict[str, Any]:
         {"type": "scm", "scm": c.scm, "connector": c.name, "repo_url": url, "branch": branch, "lob": lob_name},
     )
     return job.public()
+
+
+class ApprovalIn(BaseModel):
+    job: str
+    path: str
+    rule_id: str
+    finding: str = ""
+    line: int
+    original: str
+    replacement: str
+    suggestion: str | None = None
+    title: str = ""
+    approved_by: str
+    note: str = ""
+
+
+def _scope(job: Any) -> tuple[str, str]:
+    meta = job_meta(job.public())
+    return str(meta["repo_key"]), str(meta["branch"])
+
+
+@app.get("/api/approvals")
+def list_approvals(job: str = "", path: str = "") -> list[dict[str, Any]]:
+    """Approved fixes for the repository and branch of ``job`` (optionally one file)."""
+    repo, branch = _scope(_job(job))
+    return [a.model_dump(mode="json") for a in approvals.list(repo, branch, path or None)]
+
+
+@app.post("/api/approvals")
+def create_approval(body: ApprovalIn) -> dict[str, Any]:
+    """Approve a fix for one T2/T3 finding. The lines it replaces must be exactly those the reviewer saw,
+    and the result must still be valid YAML; it is applied by the next conversion ("Apply approved fixes")."""
+    job = _job(body.job)
+    who = body.approved_by.strip()
+    if not who:
+        raise HTTPException(400, "Enter who approves this fix.")
+    if len(who) > MAX_NAME or len(body.note) > 1000:
+        raise HTTPException(400, "Name or note too long.")
+    if len(body.replacement) > MAX_TEXT or len(body.original) > MAX_TEXT:
+        raise HTTPException(400, "The fix is too large to approve here; change it in the repository.")
+    if body.replacement.replace("\r\n", "\n") == body.original.replace("\r\n", "\n"):
+        raise HTTPException(400, "The fix does not change anything.")
+    texts_file = job.workdir / "output" / REVIEW_TEXTS
+    texts = json.loads(texts_file.read_text(encoding="utf-8")) if texts_file.exists() else {}
+    text = texts.get(body.path)
+    if text is None:
+        raise HTTPException(404, "This file has no reviewable findings in this run.")
+    repo, branch = _scope(job)
+    draft = Approval(
+        id="draft", repo=repo, branch=branch, path=body.path, rule_id=body.rule_id, finding=body.finding,
+        line=body.line, original=body.original, replacement=body.replacement, approved_by=who, approved_at=0,
+    )  # fmt: skip
+    _new, applied, skipped = apply_approvals(body.path, text, [draft])
+    if not applied:
+        raise HTTPException(400, f"Cannot approve: {skipped[0].reason}." if skipped else "Cannot approve this fix.")
+    a = approvals.add(
+        repo=repo, branch=branch, path=body.path, rule_id=body.rule_id, finding=body.finding[:500],
+        line=applied[0].line, original=body.original, replacement=body.replacement, suggestion=body.suggestion,
+        title=body.title[:200], approved_by=who, note=body.note.strip(), job=job.id,
+    )  # fmt: skip
+    get_logger().info("approval %s: %s %s (job %s)", a.id, body.path, body.rule_id, job.id)
+    return a.model_dump(mode="json")
+
+
+@app.delete("/api/approvals/{aid}")
+def delete_approval(aid: str) -> dict[str, str]:
+    if not approvals.delete(aid):
+        raise HTTPException(404, "Approval not found")
+    return {"deleted": aid}
+
+
+@app.post("/api/jobs/{jid}/apply-approvals")
+def apply_approved(jid: str) -> dict[str, Any]:
+    """A new conversion of the same source with every approved fix for this repository and branch."""
+    job = _job(jid)
+    src = job.workdir / SOURCE_ZIP
+    if not src.exists():
+        raise HTTPException(409, "This run kept no copy of its source (it is older); upload the repository again.")
+    repo, branch = _scope(job)
+    chosen = approvals.list(repo, branch)
+    if not chosen:
+        raise HTTPException(400, "No approved fixes for this repository and branch yet.")
+    cfg = job_config("convert")
+    cfg.approvals = chosen
+    tmp = Path(tempfile.mkdtemp(prefix="aapconv-rerun-"))
+    copy = tmp / SOURCE_ZIP
+    shutil.copyfile(src, copy)
+    source = {**job.source, "approvals_from": jid, "approvals": len(chosen)}
+    label = str(job.source.get("filename") or job.name)
+    return manager.submit(job.name, zip_fetcher(copy, label), cfg, source).public()
 
 
 @app.get("/api/jobs")

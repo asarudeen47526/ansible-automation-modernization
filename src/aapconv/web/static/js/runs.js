@@ -314,6 +314,9 @@ function makeRunsPage(cfg) {
     h += `<div class="row">${j.mode === "test" ? "Result" : "Certificate"} <span class="pill ${RESULT[s.result] || ""}">${esc(j.mode === "test" ? testResult(s) : s.result || "")}</span>
       <span class="grow"></span><a class="btn primary" href="/?job=${encodeURIComponent(j.id)}" data-link>Open files in Conversions →</a></div>`;
     if ((s.reasons || []).length) h += `<div class="why"><div class="why-h">Why this result</div><ul>${s.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>`;
+    if ((s.approved_fixes || []).length) h += `<div class="note ok"><b>${s.approved_fixes.length} approved fix(es) applied</b> on top of the rule changes, and verified to be the only other changes:<ul>${s.approved_fixes.map(x => `<li><code>${esc(x)}</code></li>`).join("")}</ul></div>`;
+    else if (s.approvals_offered) h += `<div class="note warn"><b>None of the ${esc(s.approvals_offered)} approved fix(es) could be applied</b>: the code they replace has changed. See the Findings tab of each file.</div>`;
+    if ((sc.review || 0) > 0) h += `<div class="note">${esc(sc.review)} file(s) need a person. Open a file in Conversions, go to <b>Findings</b>, and use <b>Fix…</b> to choose or write a fix and approve it; then <b>Apply approved fixes</b>.</div>`;
     (s.checks || []).forEach(c => { h += checkCard(c, art("report.html")); });
     if (s.result === "INCOMPLETE") h += `<div class="note warn"><b>Nothing wrong was found, but not everything could be checked.</b> See <b>Why this result</b>: either the 2.16 load checks are off (Settings), or the check server is missing collections the content uses.</div>`;
     if (j.mode === "test") {

@@ -132,6 +132,8 @@ aapconv report                                           # metrics.json from all
 
 # a plain directory (no git): writes OUT/converted, ledger.csv, migration.patch, certificate.*
 aapconv dir ./some-folder --out ./aapconv-output --fail-on review
+# ... plus fixes a person approved for T2/T3 findings (see "Approved fixes" in section 8)
+aapconv dir ./some-folder --out ./aapconv-output --approvals approvals.json
 
 # test content that should already be converted (e.g. a checkout of aap216/main): changes nothing,
 # lists every change a rule would still make, writes OUT/report.html + findings.csv; exit 1 unless it passes
@@ -192,7 +194,7 @@ The page has a top bar (tool name and a global search: a file path, or a rule ID
   - Filters, sort, page and scroll position are kept in the URL, so refresh and Back restore them.
   - Selecting a row opens the **file drawer** (`?file=<id>`; Back or Esc closes it, and previous/next move through the rows). It has these tabs:
     - **Diff**: original vs `aap216/<branch>`, side by side or unified, each changed block marked with the rule that made it.
-    - **Findings**: selecting a finding scrolls the diff to its line.
+    - **Findings**: selecting a finding scrolls the diff to its line. T2/T3 findings have a **Fix…** button (see *Approved fixes* below).
     - **Checks**: equivalence, syntax-check, ansible-lint, modules and arguments, and template readiness, with the output lines about this file.
     - **Certificate**: the certificate summary, with JSON/HTML downloads.
 - **Coverage** (`/coverage`): every item of the 2.10–2.16 porting guides, in each guide's own sections and order, plus "Other changes" (changelog-only removals, collections, environment).
@@ -211,6 +213,25 @@ The page has a top bar (tool name and a global search: a file path, or a rule ID
   - Result: **PASSED**, or **NEEDS WORK** with the files still to convert. Each run has a test report, a JSON report and a findings CSV.
   - Test runs are listed only on this page and never replace a conversion on Conversions. Open their files with "Open files in Conversions" (`/?job=<id>`).
 - **Rules & examples**, **Architecture** and **Settings**: as before.
+  - Settings → *Install collections for the checks* (`install_collections`, default on) runs `ansible-galaxy collection install -r collections/requirements.yml` in the check workspace before the 2.16 checks. A collection that is not installed on the check server is reported as **Not checked (server)**, never as a content failure.
+
+### Approved fixes (T2/T3)
+The rules change only what they can change with certainty. T2/T3 findings leave the file unchanged and marked REVIEW. To fix them without editing the repository by hand:
+
+1. Open the file, go to the **Findings** tab and select **Fix…** on the finding.
+2. Choose a fix:
+   - a **rule-based suggestion**, where one exists. It is deterministic and shows what changes in behaviour. Currently available: `C214-01`/`F1` (a `when` with `{{ }}` becomes a bare expression, with or without `| bool`) and `R6` (`docker` becomes `community.docker.docker_container`, only when every argument has a direct counterpart);
+   - or **Edit by hand**, available for every T2/T3 finding, prefilled with the task.
+3. Enter **Approved by** (free text; there is no SSO yet) and an optional note, such as a change ticket, then approve. The server accepts the approval only if the lines it replaces are exactly those shown and the result is still valid YAML. Approvals are stored per repository and branch in `DATA/approvals.json` and can be revoked.
+4. Select **Apply approved fixes (new run)**. A new conversion of the same source (kept as `source.zip` in the run) applies the rules, then each approved fix, then every rule again on the approved text, and re-runs every check.
+
+How the fixes are applied safely:
+- A fix is applied only where its original lines are still present unchanged. If they changed, or appear more than once, the file stays REVIEW with the reason.
+- Equivalence proves that the only changes beyond the rules are the approved ones.
+- The certificate lists each fix under **Approved fixes**: file, line, rule, who approved it, when, and the note. The ledger records it as rule `APPROVED`.
+- Test mode never applies approvals.
+
+API: `GET /api/approvals?job=&path=`, `POST /api/approvals`, `DELETE /api/approvals/{id}`, `POST /api/jobs/{id}/apply-approvals`. CLI: `aapconv dir SRC --out OUT --approvals approvals.json`, where the file is a JSON list in the `approvals.json` format.
 
 The UI is plain HTML, CSS and JavaScript (`web/static/`, no build step). The side drawer (`js/drawer.js`) is one reusable component:
 - `role="dialog"`, with focus trapped inside and returned on close.

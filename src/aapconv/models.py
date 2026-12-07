@@ -94,6 +94,41 @@ class Change(Model):
     after: str
 
 
+class Suggestion(Model):
+    """A candidate fix for a T2/T3 finding, made by a deterministic generator (never applied on its own:
+    a person must approve it). ``original`` is the exact text of lines ``line``..``line + n - 1``."""
+
+    id: str
+    rule_id: str
+    title: str
+    explanation: str
+    line: int
+    original: str
+    replacement: str
+    kind: str = "suggested"  # suggested | edit (a hand edit prefilled with the code block)
+
+
+class Approval(Model):
+    """A fix a person approved for one finding. Applied on the next conversion only where ``original`` is
+    still found unchanged in the converted file; the ledger and the certificate name the approver."""
+
+    id: str
+    repo: str
+    branch: str
+    path: str
+    rule_id: str
+    finding: str
+    line: int
+    original: str
+    replacement: str
+    suggestion: str | None = None
+    title: str = ""
+    approved_by: str
+    approved_at: float
+    note: str = ""
+    job: str = ""
+
+
 class ScannedFile(Model):
     path: str
     blob: str
@@ -157,6 +192,7 @@ class BranchConversion(Model):
     requirements: FileResult | None = None
     rule_counts: dict[str, int] = Field(default_factory=dict)
     collections: list[str] = Field(default_factory=list)
+    approved: list[Approval] = Field(default_factory=list)  # approved fixes applied in this conversion
 
 
 class Difference(Model):
@@ -169,6 +205,7 @@ class FileVerification(Model):
     path: str
     verdict: Verdict
     differences: list[Difference] = Field(default_factory=list)
+    approved: list[Difference] = Field(default_factory=list)  # data changes made by approved fixes
 
 
 class IssueCategory(StrEnum):
@@ -259,3 +296,4 @@ class Certificate(Model):
     platform_checklist: list[str] = Field(default_factory=list)  # catalogue items outside the repo
     catalogue: dict[str, int] = Field(default_factory=dict)  # catalogue id -> findings + changes
     reasons: list[str] = Field(default_factory=list)  # why the result is what it is, in plain language
+    approved_fixes: list[str] = Field(default_factory=list)  # fixes a person approved, with who and when

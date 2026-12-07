@@ -14,7 +14,7 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from ..models import Difference, FileVerification, Verdict
+from ..models import Approval, Difference, FileVerification, Verdict
 from ..rules.base import Rule, RuleContext
 from ..yamlio import DataLoadError, Tagged, load_data
 from ..yamlio.edit import MASK, SENSITIVE_KEY
@@ -109,3 +109,49 @@ def verify_file(
     expected = normalise_all(original, ctx, rules)
     diffs = data_diff(expected, converted)
     return FileVerification(path=path, verdict=Verdict.CERTIFIED if not diffs else Verdict.REVIEW, differences=diffs)
+
+
+def verify_approved(
+    path: str,
+    original_text: str,
+    converted_text: str,
+    ctx: RuleContext,
+    rules: Sequence[Rule],
+    approvals: Sequence[Approval],
+) -> FileVerification:
+    """Equivalence for a file with approved fixes, in three exact steps:
+
+    1. the rules' text changes equal normalise(original), as for every file;
+    2. the approved fixes re-apply to that text exactly as recorded (same original lines);
+    3. the converted file equals normalise(approved text), so nothing else changed.
+
+    The data changes the approved fixes make are listed separately (``approved``): they change behaviour on
+    purpose and are named in the certificate with who approved them.
+    """
+    from ..engine.approvals import apply_approvals  # local: engine imports verify
+    from ..engine.convert import convert_text
+
+    try:
+        original = load_data(original_text)
+        converted = load_data(converted_text)
+    except DataLoadError as exc:
+        return FileVerification(
+            path=path,
+            verdict=Verdict.REVIEW,
+            differences=[Difference(path="$", original="<parse>", converted=str(exc))],
+        )
+    by_rules = convert_text(path, original_text, ctx, rules).text
+    diffs = data_diff(normalise_all(original, ctx, rules), load_data(by_rules))
+    approved_text, applied, skipped = apply_approvals(path, by_rules, approvals)
+    for x in skipped:
+        diffs.append(
+            Difference(path="$", original=f"approved fix {x.approval.id}", converted=f"not re-applied: {x.reason}")
+        )
+    approved_data = load_data(approved_text)
+    diffs += data_diff(normalise_all(approved_data, ctx, rules), converted)
+    return FileVerification(
+        path=path,
+        verdict=Verdict.CERTIFIED if not diffs else Verdict.REVIEW,
+        differences=diffs[:MAX_DIFFERENCES],
+        approved=data_diff(load_data(by_rules), approved_data) if applied else [],
+    )

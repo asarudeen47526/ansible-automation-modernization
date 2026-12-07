@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import threading
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from .. import __version__
@@ -13,8 +13,10 @@ from ..models import (
     DATA_FILE_KINDS,
     TASK_FILE_KINDS,
     TEXT_FILE_KINDS,
+    Approval,
     BranchPlan,
     BranchScan,
+    Change,
     FileKind,
     FileResult,
     FileStatus,
@@ -27,7 +29,8 @@ from ..rules.order import all_rules
 from ..rules.r5_collections import REQUIREMENTS_PATH, requirements_update
 from ..rules.routing import RoutingTable
 from ..scan import blob_id
-from .convert import FileOutcome, build_context, convert_text, rule_options
+from .approvals import apply_approvals
+from .convert import FileOutcome, build_context, convert_text, file_status, rule_options
 
 CONVERTIBLE = (
     TASK_FILE_KINDS
@@ -46,13 +49,26 @@ class BranchWork:
     requirements: FileResult | None = None
     collections: list[str] = field(default_factory=list)
     rule_counts: dict[str, int] = field(default_factory=dict)
+    approved: list[Approval] = field(default_factory=list)  # approved fixes that were applied
+
+
+APPROVED = "APPROVED"  # rule id of a change a person approved (ledger and rule counts)
 
 
 class Converter:
     """Runs the rules over branches. Thread-safe; identical files are converted once."""
 
-    def __init__(self, settings: Settings, routing: RoutingTable, rules: list[Rule] | None = None) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        routing: RoutingTable,
+        rules: list[Rule] | None = None,
+        approvals: Sequence[Approval] = (),
+    ) -> None:
         self.settings = settings
+        self.approvals: dict[str, list[Approval]] = {}
+        for a in approvals:
+            self.approvals.setdefault(a.path, []).append(a)
         self.routing = routing
         self.options = rule_options(settings)
         self.rules = rules if rules is not None else all_rules()
@@ -108,10 +124,14 @@ class Converter:
                 continue
             outcome = self.convert_file(scan, f, contents.get(f.blob, b""))
             result = outcome.result.model_copy(deep=True)
+            text = outcome.text
             if f.kind == FileKind.CHECK_ONLY:  # never written, whatever a rule reported
                 result.changes, result.new_blob = [], None
+            elif f.path in self.approvals and result.kind in (TASK_FILE_KINDS | DATA_FILE_KINDS):
+                result, text, applied = self._approve(scan, f, result, text)
+                work.approved.extend(applied)
             if result.changes:
-                data = outcome.text.encode("utf-8")
+                data = text.encode("utf-8")
                 result.new_blob = blob_id(data)
                 work.new_content[f.path] = (f.mode, data)
             needed.update(result.collections)
@@ -139,6 +159,56 @@ class Converter:
         work.collections = sorted(needed)
         work.rule_counts = dict(sorted(rule_counts.items()))
         return work
+
+    def _approve(
+        self, scan: BranchScan, f: ScannedFile, result: FileResult, text: str
+    ) -> tuple[FileResult, str, list[Approval]]:
+        """Apply the approved fixes for this file on top of the rule changes, then run every rule again on
+        the approved text: its findings replace the old ones, and anything a rule still changes (for example
+        a short module name in a hand edit) is applied as usual."""
+        new_text, applied, skipped = apply_approvals(f.path, text, self.approvals[f.path])
+        notes = [
+            Finding(
+                rule_id=APPROVED,
+                tier=Tier.INFO,
+                file=f.path,
+                line=x.approval.line,
+                message=f"Approved fix {x.approval.id} for {x.approval.rule_id} was not applied: {x.reason}. "
+                "Review the finding again on the current file.",
+            )
+            for x in skipped
+        ]
+        if not applied:
+            result.findings.extend(notes)
+            result.status = file_status(result)
+            return result, text, []
+        rerun = convert_text(f.path, new_text, self.context(scan, f.path, f.kind), self.rules, blob=f.blob)
+        again, final = rerun.result, rerun.text
+        approved_changes = [
+            Change(rule_id=APPROVED, file=f.path, line=x.line, before=x.approval.original, after=x.approval.replacement)
+            for x in applied
+        ]
+        result.changes = [*result.changes, *approved_changes, *again.changes]
+        result.findings = [
+            *again.findings,
+            *notes,
+            *(
+                Finding(
+                    rule_id=APPROVED,
+                    tier=Tier.INFO,
+                    file=f.path,
+                    line=x.line,
+                    message=f"Approved fix {x.approval.id} applied for {x.approval.rule_id}"
+                    f"{' (' + x.approval.title + ')' if x.approval.title else ''}: approved by "
+                    f"{x.approval.approved_by}. It changes behaviour on purpose; test it before use.",
+                )
+                for x in applied
+            ),
+        ]
+        result.findings.sort(key=lambda x: (x.line, x.rule_id, x.message))
+        result.collections = sorted(set(result.collections) | set(again.collections))
+        result.status = file_status(result)
+        return result, final, [x.approval for x in applied]
 
     def plan(self, scan: BranchScan, contents: Mapping[str, bytes]) -> BranchPlan:
         work = self.work(scan, contents)

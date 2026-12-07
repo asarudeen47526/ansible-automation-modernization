@@ -10,6 +10,8 @@ const Conv = (() => {
   ];
   let data = null, listKey = null, loading = null, detail = null, detailId = null;
   let openedByPush = false, diffView = Prefs.get("diffView", "sbs"), diffAll = false, pendingLine = null;
+  // approved fixes for the open file: {list, repo: count for the repository, loaded}; fix panel state per finding
+  let appr = null, fix = {open: null, pick: {}, edit: {}, msg: {}};
   const drawer = new Drawer("file");
   const main = () => $("#main");
 
@@ -197,7 +199,7 @@ const Conv = (() => {
       onRequestClose: requestClose,
       returnFocus: () => rowEl(id) || $("#f_q"),
     };
-    if (detailId !== id) { detail = null; diffAll = false; }
+    if (detailId !== id) { detail = null; diffAll = false; appr = null; fix = {open: null, pick: {}, edit: {}, msg: {}}; }
     detailId = id;
     drawer.open(base);
     if (!detail) {
@@ -256,14 +258,93 @@ const Conv = (() => {
     return h;
   }
 
+  async function loadApprovals() {
+    const j = detail.job, path = detail.file.path;
+    try {
+      const all = await api(`/api/approvals?job=${encodeURIComponent(j.job)}`);
+      appr = {list: all.filter(a => a.path === path), repo: all.length};
+    } catch (e) { appr = {list: [], repo: 0, error: e.message}; }
+    if (drawer.tab === "findings") drawer.refresh({});
+  }
+  const approvalFor = x => (appr?.list || []).find(a => a.rule_id === x.rule && a.finding === x.message);
+
   function tabFindings() {
     const fs = detail.file.findings || [];
     if (!fs.length) return `<div class="note ok">No findings in this file.</div>`;
-    return `<p class="hint">Select a finding to see its line in the diff.</p>
-      <table class="grid-table compact"><thead><tr><th scope="col">Rule</th><th scope="col">Tier</th><th scope="col">Line</th><th scope="col">Message</th></tr></thead>
-      <tbody>${fs.map(x => `<tr class="click" tabindex="0" data-line="${+x.line}" onclick="Conv.gotoLine(${+x.line})"
+    if (!appr) loadApprovals();
+    const fixable = fs.filter(x => (x.suggestions || []).length).length;
+    let h = "";
+    if (fixable) {
+      const mine = (appr?.list || []).length, all = appr?.repo || 0;
+      h += `<div class="fix-banner"><div><b>${fixable} finding(s) need a person.</b> Choose or write a fix and approve it. Nothing is changed
+          until you apply the approved fixes; the new run re-applies every rule, re-runs every check, and the certificate names who approved what.</div>
+        ${all ? `<div class="row"><span class="sub">${mine} approved for this file · ${all} for this repository and branch</span><span class="grow"></span>
+          <button class="btn primary" type="button" onclick="Conv.applyFixes()">Apply approved fixes (new run) →</button></div>` : ""}
+        <div id="fixRunMsg"></div></div>`;
+    }
+    h += `<p class="hint">Select a finding to see its line in the diff.</p>
+      <table class="grid-table compact"><thead><tr><th scope="col">Rule</th><th scope="col">Tier</th><th scope="col">Line</th><th scope="col">Message</th><th scope="col"><span class="sr-only">Fix</span></th></tr></thead><tbody>`;
+    fs.forEach((x, i) => {
+      const done = approvalFor(x), can = (x.suggestions || []).length;
+      h += `<tr class="click" tabindex="0" data-line="${+x.line}" onclick="Conv.gotoLine(${+x.line})"
         onkeydown="if(event.key==='Enter')Conv.gotoLine(${+x.line})"><td><span class="rule-badge">${esc(x.rule)}</span></td><td>${tierPill(x.tier)}</td>
-        <td>L${+x.line}</td><td>${esc(x.message)}</td></tr>`).join("")}</tbody></table>`;
+        <td>L${+x.line}</td><td>${esc(x.message)}</td>
+        <td class="nowrap">${can ? (done
+          ? `<button class="btn ghost sm fix-ok" type="button" onclick="event.stopPropagation();Conv.toggleFix(${i})" aria-expanded="${fix.open === i}">✓ Approved</button>`
+          : `<button class="btn sm" type="button" onclick="event.stopPropagation();Conv.toggleFix(${i})" aria-expanded="${fix.open === i}">Fix…</button>`) : ""}</td></tr>`;
+      if (fix.open === i) h += `<tr class="fix-row"><td colspan="5">${fixPanel(x, i)}</td></tr>`;
+    });
+    return h + `</tbody></table>`;
+  }
+
+  function fixPanel(x, i) {
+    const sugs = x.suggestions, done = approvalFor(x);
+    const k = fix.pick[i] ?? 0, s = sugs[k];
+    const repl = s.kind === "edit" ? (fix.edit[i] ?? s.replacement) : s.replacement;
+    const lines = s.original.replace(/\n$/, "").split("\n").length;
+    let h = `<div class="fix-panel" onclick="event.stopPropagation()">`;
+    if (done) h += `<div class="note ok"><b>Approved</b> by ${esc(done.approved_by)} on ${fmtTime(done.approved_at)}: ${esc(done.title || "hand edit")}.
+        It is applied by the next “Apply approved fixes” run. <button class="link" type="button" onclick="Conv.revokeFix('${esc(done.id)}')">Revoke</button></div>`;
+    h += `<fieldset class="fix-opts"><legend>Choose a fix</legend>${sugs.map((o, n) => `<label class="fix-opt ${n === k ? "on" : ""}">
+        <input type="radio" name="fx${i}" ${n === k ? "checked" : ""} onchange="Conv.pickFix(${i},${n})">
+        <span><b>${esc(o.title)}</b>${o.kind === "edit" ? "" : ` <span class="pill">rule-based suggestion</span>`}<small>${esc(o.explanation)}</small></span></label>`).join("")}</fieldset>`;
+    h += `<div class="fix-cmp"><div><div class="fix-lbl">Now · line${lines > 1 ? `s ${s.line}–${s.line + lines - 1}` : ` ${s.line}`}</div><pre class="excerpt">${esc(s.original)}</pre></div>
+      <div><div class="fix-lbl">After the fix</div>${s.kind === "edit"
+        ? `<textarea class="fix-edit" rows="${Math.min(18, lines + 2)}" spellcheck="false" aria-label="Fixed code" oninput="Conv.editFix(${i}, this.value)">${esc(repl)}</textarea>`
+        : `<pre class="excerpt fix-new">${esc(repl)}</pre>`}</div></div>`;
+    h += `<div class="fix-form"><label>Approved by<input type="text" id="fxWho${i}" maxlength="100" value="${esc(Prefs.get("approver", ""))}" placeholder="Your name or ID"></label>
+      <label class="grow">Note (optional)<input type="text" id="fxNote${i}" maxlength="1000" placeholder="Why this fix is right, ticket number…"></label>
+      <button class="btn primary" type="button" onclick="Conv.approveFix(${i})">${done ? "Replace approval" : "Approve this fix"}</button></div>
+      <div id="fxMsg${i}">${fix.msg[i] ? `<div class="note ${fix.msg[i][0]}">${esc(fix.msg[i][1])}</div>` : ""}</div></div>`;
+    return h;
+  }
+
+  async function approveFix(i) {
+    const x = detail.file.findings[i], s = x.suggestions[fix.pick[i] ?? 0];
+    const who = ($("#fxWho" + i)?.value || "").trim(), note = ($("#fxNote" + i)?.value || "").trim();
+    if (!who) { fix.msg[i] = ["err", "Enter who approves this fix."]; drawer.refresh({}); return; }
+    Prefs.set("approver", who);
+    const replacement = s.kind === "edit" ? (fix.edit[i] ?? s.replacement) : s.replacement;
+    try {
+      await api("/api/approvals", {json: {job: detail.job.job, path: detail.file.path, rule_id: x.rule, finding: x.message,
+        line: s.line, original: s.original, replacement, suggestion: s.kind === "edit" ? null : s.id,
+        title: s.kind === "edit" ? "" : s.title, approved_by: who, note}});
+      fix.msg[i] = ["ok", "Approved. Apply the approved fixes to create a converted version that includes it."];
+      appr = null;
+    } catch (e) { fix.msg[i] = ["err", e.message]; }
+    drawer.refresh({});
+  }
+
+  async function revokeFix(id) {
+    try { await api(`/api/approvals/${encodeURIComponent(id)}`, {method: "DELETE"}); appr = null; drawer.refresh({}); }
+    catch (e) { note("#fixRunMsg", "err", e.message); }
+  }
+
+  async function applyFixes() {
+    try {
+      const j = await api(`/api/jobs/${encodeURIComponent(detail.job.job)}/apply-approvals`, {method: "POST"});
+      navigate(`/runs?job=${encodeURIComponent(j.id)}`);
+    } catch (e) { note("#fixRunMsg", "err", e.message); }
   }
 
   function tabChecks() {
@@ -336,5 +417,9 @@ const Conv = (() => {
     setFilter, goPage, setPageSize, gotoLine, drawer,
     setDiffView(v) { diffView = v; Prefs.set("diffView", v); drawer.refresh({}); },
     expandDiff() { diffAll = true; drawer.refresh({}); },
+    toggleFix(i) { fix.open = fix.open === i ? null : i; drawer.refresh({}); },
+    pickFix(i, n) { fix.pick[i] = n; delete fix.msg[i]; drawer.refresh({}); },
+    editFix(i, v) { fix.edit[i] = v; },
+    approveFix, revokeFix, applyFixes,
   };
 })();

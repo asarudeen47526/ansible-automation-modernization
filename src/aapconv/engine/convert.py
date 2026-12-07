@@ -71,7 +71,7 @@ def build_context(
     )
 
 
-def _status(result: FileResult) -> FileStatus:
+def file_status(result: FileResult) -> FileStatus:
     if result.kind == FileKind.ERROR:
         return FileStatus.ERROR
     if any(f.tier in BLOCKING_TIERS for f in result.findings):
@@ -84,7 +84,7 @@ def _status(result: FileResult) -> FileStatus:
 def _finish(result: FileResult, text: str) -> FileOutcome:
     result.findings.sort(key=lambda f: (f.line, f.rule_id, f.message))
     result.changes.sort(key=lambda c: c.line)  # stable: keeps the order rules applied them
-    result.status = _status(result)
+    result.status = file_status(result)
     return FileOutcome(result, text)
 
 

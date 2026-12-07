@@ -29,6 +29,7 @@ from ..config import Manifest, RepoSpec, Settings
 from ..git import GitRepo
 from ..log import event
 from ..models import (
+    Approval,
     BranchConversion,
     BranchPlan,
     BranchScan,
@@ -390,14 +391,17 @@ def run_directory(
     branch: str = "(directory)",
     lob: str = "UNASSIGNED",
     test_only: bool = False,
+    approvals: Sequence[Approval] = (),
 ) -> DirectoryResult:
     """Convert a directory tree into ``out_dir/converted`` and certify it (static checks only).
 
     ``branch`` and ``lob`` are labels for the certificate (for example the SCM branch the tree came from).
     ``test_only`` tests content that should already be converted: nothing is changed, every edit a rule
     would still make is a blocking finding, and the checks run on the files exactly as given.
+    ``approvals`` are fixes a person approved for T2/T3 findings; they are applied on top of the rule changes
+    where they still match (never in test mode), and verification proves nothing else changed.
     """
-    converter = Converter(settings, routing)
+    converter = Converter(settings, routing, approvals=() if test_only else approvals)
     source = DirSource(src)
     scan, contents = scan_source(name, branch, None, source, settings.max_file_bytes)
     work = converter.work(scan, contents)
@@ -411,6 +415,7 @@ def run_directory(
         requirements=work.requirements,
         rule_counts=work.rule_counts,
         collections=work.collections,
+        approved=work.approved,
     )
     tree = out_dir / "converted"
     if write_tree:

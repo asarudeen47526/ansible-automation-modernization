@@ -11,6 +11,7 @@ from pathlib import Path
 from ..config import Settings
 from ..models import (
     TASK_FILE_KINDS,
+    Approval,
     BranchConversion,
     BranchScan,
     CheckIssue,
@@ -28,7 +29,7 @@ from ..rules.routing import RoutingTable
 from ..yamlio import DataLoadError, load_data
 from .aap import AapClient, AapError
 from .ee import installed_collections, load_checks
-from .equivalence import verify_file
+from .equivalence import verify_approved, verify_file
 from .modules import check_modules, collect_usage
 from .runner import CommandRunner, ContainerRunner, LocalRunner
 from .templates import TemplateInventory, from_aap, from_file, readiness
@@ -130,6 +131,9 @@ def verify_branch(
     new_blobs = [results[f.path].new_blob for f in task_files if f.path in results and results[f.path].new_blob]
     converted = read_converted([b for b in new_blobs if b])
     verifications: list[FileVerification] = []
+    approved: dict[str, list[Approval]] = {}
+    for a in conversion.approved:
+        approved.setdefault(a.path, []).append(a)
     for f in task_files:
         res = results.get(f.path)
         if res is None or res.kind == FileKind.ERROR:
@@ -137,7 +141,10 @@ def verify_branch(
         orig = originals[f.blob].decode("utf-8")
         conv = converted[res.new_blob].decode("utf-8") if res.new_blob else orig
         ctx = context_for(f.path, f.kind)
-        verifications.append(verify_file(f.path, orig, conv, ctx, rules))
+        if f.path in approved:
+            verifications.append(verify_approved(f.path, orig, conv, ctx, rules, approved[f.path]))
+        else:
+            verifications.append(verify_file(f.path, orig, conv, ctx, rules))
     req_problem = None
     if conversion.collections:
         req = conversion.requirements

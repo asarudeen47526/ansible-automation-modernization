@@ -502,3 +502,33 @@ def test_navigation_collapses_and_status_chips(page: Any) -> None:
     assert page.evaluate("document.body.classList.contains('nav-c')"), "the choice is remembered"
     page.click("#navToggle")
     assert not page.evaluate("document.body.classList.contains('nav-c')")
+
+
+def test_fix_panel_approves_a_suggested_fix_and_offers_a_new_run(page: Any) -> None:
+    page.goto("/?status=REVIEW")
+    ids = _rows(page)
+    opened = False
+    for rid in ids:
+        page.click(f'#convTable tr[data-id="{rid}"] td.path')
+        page.click('#drawer-file [role=tab][data-tab="findings"]')
+        try:
+            page.wait_for_selector("#drawer-file button:has-text('Fix…')", timeout=3000)
+            opened = True
+            break
+        except pw.TimeoutError:
+            continue
+    assert opened, "no REVIEW file offers a fix"
+    page.click("#drawer-file button:has-text('Fix…')")
+    page.wait_for_selector("#drawer-file .fix-panel .fix-opt")
+    assert page.locator("#drawer-file .fix-panel .fix-opt").count() >= 2  # a rule-based fix and the hand edit
+    assert "rule-based suggestion" in page.inner_text("#drawer-file .fix-panel")
+    page.click("#drawer-file .fix-panel button:has-text('Approve this fix')")
+    page.wait_for_selector("#drawer-file .fix-panel .note.err")  # no approver yet
+    page.fill("#drawer-file .fix-panel input[id^=fxWho]", "Change Board")
+    page.click("#drawer-file .fix-panel button:has-text('Approve this fix')")
+    page.wait_for_selector("#drawer-file button.fix-ok")
+    page.wait_for_selector("#drawer-file button:has-text('Apply approved fixes (new run)')")
+    # revoke so the other tests see the original state
+    assert "Approved by Change Board" in page.inner_text("#drawer-file .fix-panel")  # panel stays open
+    page.click("#drawer-file .fix-panel button:has-text('Revoke')")
+    page.wait_for_selector("#drawer-file button:has-text('Fix…')")
